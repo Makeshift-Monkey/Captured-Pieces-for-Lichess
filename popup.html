@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" class="lcp-classic-pieces">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Captured Pieces for Lichess</title>
+    <link rel="stylesheet" href="src/content.css" />
+    <link rel="stylesheet" href="src/popup.css" />
+  </head>
+  <body>
+    <!-- Clean uniform piece outlines for the preview (same filters the content script injects on Lichess). -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="lcp-outline-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="lcp-outline-player" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.85" result="blur" />
+          <feComponentTransfer in="blur" result="mask"><feFuncA type="linear" slope="18" intercept="-3.6" /></feComponentTransfer>
+          <feFlood flood-color="#ffc247" result="color" />
+          <feComposite in="color" in2="mask" operator="in" result="outline" />
+          <feMerge><feMergeNode in="outline" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        <filter id="lcp-outline-enemy" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.85" result="blur" />
+          <feComponentTransfer in="blur" result="mask"><feFuncA type="linear" slope="18" intercept="-3.6" /></feComponentTransfer>
+          <feFlood flood-color="#ff6b3d" result="color" />
+          <feComposite in="color" in2="mask" operator="in" result="outline" />
+          <feMerge><feMergeNode in="outline" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        <filter id="lcp-outline-even" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1.85" result="blur" />
+          <feComponentTransfer in="blur" result="mask"><feFuncA type="linear" slope="18" intercept="-3.6" /></feComponentTransfer>
+          <feFlood flood-color="#b7cde4" result="color" />
+          <feComposite in="color" in2="mask" operator="in" result="outline" />
+          <feMerge><feMergeNode in="outline" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+    </svg>
+
+    <div class="popup">
+      <header class="hero">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><img src="icons/icon48.png" alt="" width="34" height="34" /></div>
+          <div class="brand-copy">
+            <h1>Captured Pieces</h1>
+            <p>for lichess.org</p>
+          </div>
+        </div>
+        <label class="switch switch--hero" title="Enable or pause the extension">
+          <input id="enabled" type="checkbox" data-setting="enabled" aria-label="Enable Captured Pieces" />
+          <span class="switch-track"></span>
+        </label>
+      </header>
+
+      <section class="preview" id="preview" aria-label="Preview of the captured-pieces tray">
+        <div class="preview-head">
+          <span>Live preview</span>
+          <span class="preview-hint" id="previewHint">compact · example position</span>
+        </div>
+
+        <!-- Compact preview -->
+        <div
+          class="lcp-panel lcp-panel--compact lcp-has-captures lcp-has-surplus lcp-has-latest lcp-preview"
+          data-preview-panel="compact"
+          data-advantage="player"
+          aria-hidden="true"
+        >
+          <div class="lcp-compact-card">
+            <div class="lcp-compact-main">
+              <div class="lcp-row lcp-row--white lcp-row--leading">
+                <div class="lcp-tray">
+                  <span class="lcp-piece lcp-piece--black lcp-piece--pawn"
+                    ><span class="lcp-piece__glyph">♟</span></span
+                  >
+                  <span class="lcp-piece lcp-piece--black lcp-piece--pawn lcp-piece--surplus"
+                    ><span class="lcp-piece__glyph">♟</span></span
+                  >
+                  <span class="lcp-piece lcp-piece--black lcp-piece--knight lcp-piece--surplus"
+                    ><span class="lcp-piece__glyph">♞</span></span
+                  >
+                  <span class="lcp-piece lcp-piece--black lcp-piece--rook lcp-piece--surplus"
+                    ><span class="lcp-piece__glyph">♜</span></span
+                  >
+                </div>
+                <span class="lcp-compact-score">+6</span>
+              </div>
+              <div class="lcp-row lcp-row--black lcp-row--trailing">
+                <div class="lcp-tray">
+                  <span class="lcp-piece lcp-piece--white lcp-piece--pawn"
+                    ><span class="lcp-piece__glyph">♟</span></span
+                  >
+                  <span
+                    class="lcp-piece lcp-piece--white lcp-piece--bishop lcp-piece--surplus lcp-piece--last-move"
+                    ><span class="lcp-piece__glyph">♝</span><span class="lcp-piece__dot"></span
+                  ></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lcp-compact-side">
+            <span class="lcp-icon-btn lcp-preview-btn" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path
+                  d="M3.2 5.7 8 10.5l4.8-4.8"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+          </div>
+        </div>
+
+        <!-- Full preview -->
+        <div
+          class="lcp-panel lcp-has-captures lcp-has-surplus lcp-has-latest lcp-preview"
+          data-preview-panel="full"
+          data-advantage="player"
+          aria-hidden="true"
+          hidden
+        >
+          <div class="lcp-head">
+            <span class="lcp-title">
+              <span class="lcp-title-mark">♟</span>
+              Captured pieces
+            </span>
+            <div class="lcp-head-actions">
+              <span class="lcp-status" data-leader="white">White +6</span>
+              <span class="lcp-icon-btn lcp-preview-btn" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </span>
+              <span class="lcp-icon-btn lcp-preview-btn" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path
+                    d="M3.2 10.3 8 5.5l4.8 4.8"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <div class="lcp-rows">
+            <div class="lcp-row lcp-row--white lcp-row--leading">
+              <div class="lcp-row-head">
+                <span class="lcp-row-label"><span class="lcp-side-dot"></span>White captured</span>
+                <span class="lcp-row-score">+6</span>
+              </div>
+              <div class="lcp-tray">
+                <span class="lcp-piece lcp-piece--black lcp-piece--pawn"
+                  ><span class="lcp-piece__glyph">♟</span></span
+                >
+                <span class="lcp-piece lcp-piece--black lcp-piece--pawn lcp-piece--surplus"
+                  ><span class="lcp-piece__glyph">♟</span></span
+                >
+                <span class="lcp-piece lcp-piece--black lcp-piece--knight lcp-piece--surplus"
+                  ><span class="lcp-piece__glyph">♞</span></span
+                >
+                <span class="lcp-piece lcp-piece--black lcp-piece--rook lcp-piece--surplus"
+                  ><span class="lcp-piece__glyph">♜</span></span
+                >
+              </div>
+            </div>
+
+            <div class="lcp-row lcp-row--black lcp-row--trailing">
+              <div class="lcp-row-head">
+                <span class="lcp-row-label"><span class="lcp-side-dot"></span>Black captured</span>
+              </div>
+              <div class="lcp-tray">
+                <span class="lcp-piece lcp-piece--white lcp-piece--pawn"
+                  ><span class="lcp-piece__glyph">♟</span></span
+                >
+                <span
+                  class="lcp-piece lcp-piece--white lcp-piece--bishop lcp-piece--surplus lcp-piece--last-move"
+                  ><span class="lcp-piece__glyph">♝</span><span class="lcp-piece__dot"></span
+                ></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="lcp-legend">
+            <span class="lcp-legend-item" data-preview-legend="advantage">
+              <span class="lcp-legend-swatch lcp-legend-swatch--outline"></span>
+              <span>Gold = your material lead</span>
+            </span>
+            <span class="lcp-legend-item" data-preview-legend="latest">
+              <span class="lcp-legend-swatch lcp-legend-swatch--dot"></span>
+              <span>Red dot = last capture</span>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <main class="settings">
+        <div class="section-label">Site integration</div>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Hide Lichess material markers</span>
+            <span class="setting-desc">Replaces the small abbreviated display</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="hideNative" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <div class="section-label">Tray appearance</div>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Compact tray</span>
+            <span class="setting-desc">Two slim rows; expand from the tray</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="compactMode" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Newest capture on the right</span>
+            <span class="setting-desc" id="newestHint">Oldest → newest, left to right</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="newestOnRight" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Align captured pieces left</span>
+            <span class="setting-desc">Independent of capture order; off aligns them right</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="alignLeft" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Auto-width panel</span>
+            <span class="setting-desc">Fit the widest captured line; off = full width</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="autoWidth" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting setting--select">
+          <span class="setting-copy">
+            <span class="setting-title">Color scheme</span>
+            <span class="setting-desc">Classic, or match Lichess light/dark UI</span>
+          </span>
+          <select class="settings-select" data-setting="colorScheme" aria-label="Color scheme">
+            <option value="classic">Classic</option>
+            <option value="lichess">Match Lichess</option>
+          </select>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Highlight material lead</span>
+            <span class="setting-desc">Gold if you lead, red-orange if opponent leads</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="highlightSurplus" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Dim matched captures</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="dimMatched" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Match my Lichess piece set</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="useLichessPieces" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Row score badges</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="showScores" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title">Show legend</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="showLegend" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </main>
+
+      <footer class="footer">
+        <button type="button" class="reset" id="reset">Reset to defaults</button>
+        <span class="footer-note" id="saveNote" role="status" aria-live="polite">Standard chess · live, TV, analysis &amp; puzzles</span>
+      </footer>
+    </div>
+
+    <script src="src/settings.js"></script>
+    <script src="src/popup.js"></script>
+  </body>
+</html>

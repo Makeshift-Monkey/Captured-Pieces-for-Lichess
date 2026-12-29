@@ -1,0 +1,21 @@
+{
+  "name": "captured-pieces-for-lichess",
+  "version": "1.0.0",
+  "private": true,
+  "description": "See every captured piece in order on lichess.org - compact tray, last-capture dot, gold/red material lead outlines.",
+  "license": "MIT",
+  "homepage": "https://makeshift-monkey.github.io/Captured-Pieces-for-Lichess/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess.git"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e.mjs",
+    "pack": "node scripts/pack.mjs",
+    "assets": "node scripts/make-assets.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

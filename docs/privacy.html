@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Captured Pieces for Lichess</title>
+  <meta name="description" content="Privacy policy for Captured Pieces for Lichess: no personal data collected, no analytics, no ads, no network requests.">
+  <link rel="icon" href="icon.png" type="image/png">
+  <style>
+    :root { color-scheme: dark; --bg:#0a1119; --line:rgba(255,255,255,.12); --text:#eef4fb; --muted:#9fb1c3; --gold:#ffc247; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif; background:radial-gradient(900px 520px at 10% 0%, rgba(255,194,71,.16), transparent 60%), var(--bg); color:var(--text); line-height:1.6; }
+    a { color:var(--gold); }
+    .wrap { width:min(980px, calc(100% - 40px)); margin:0 auto; }
+    header.site { padding:26px 0 6px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; color:var(--text); text-decoration:none; }
+    .brand img { width:40px; height:40px; border-radius:10px; }
+    .legal { max-width:780px; margin:0 auto; padding:18px 0 44px; }
+    .legal h1 { font-size:38px; letter-spacing:-.025em; margin:20px 0 6px; line-height:1.1; }
+    .legal h2 { font-size:21px; margin:30px 0 8px; }
+    .legal p, .legal li { color:#c9d6e4; }
+    .legal .effective { color:var(--muted); font-size:14px; margin-bottom:22px; }
+    .summary { background:rgba(255,194,71,.10); border:1px solid rgba(255,194,71,.35); border-radius:14px; padding:16px 18px; }
+    code { background:rgba(255,255,255,.09); padding:1px 5px; border-radius:5px; font-size:.92em; }
+    footer { padding:26px 0 44px; color:var(--muted); font-size:13.5px; border-top:1px solid var(--line); }
+    footer .foot-row { display:flex; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+  <header class="site wrap">
+    <a class="brand" href="./"><img src="icon.png" alt=""> Captured Pieces <span style="color:var(--gold)">for Lichess</span></a>
+  </header>
+  <main class="wrap">
+    <article class="legal">
+      <h1>Privacy Policy — Captured Pieces for Lichess</h1>
+      <p class="effective"><strong>Effective date:</strong> 29 December 2026</p>
+
+      <p>Captured Pieces for Lichess (“the extension”) is an unofficial, open-source browser extension that adds a captured-pieces display to lichess.org. This policy explains what the extension does with information.</p>
+
+      <h2>Summary</h2>
+      <p class="summary"><strong>The extension does not collect, transmit, sell, or share personal data. It has no analytics, no advertising, no tracking, no cookies of its own, and makes no network requests.</strong></p>
+
+      <h2>What the extension accesses</h2>
+      <ul>
+        <li><strong>Page content on lichess.org:</strong> On pages under <code>https://lichess.org/*</code>, the extension reads the local board DOM, move list, piece-set CSS variables and board orientation so it can display captured pieces and calculate material advantage. This processing happens entirely in your browser. The data is not sent anywhere.</li>
+        <li><strong>Extension settings:</strong> Your display preferences (for example compact/full mode, newest-capture side, outline highlighting and layout choices) are stored using the browser's extension storage API (<code>chrome.storage.sync</code>). If you are signed in to your browser's sync service, the browser vendor may sync these settings between your own devices according to your browser settings; the developer of this extension does not receive or have access to them. If sync storage is unavailable, settings may be kept in local storage.</li>
+        <li><strong>No account information:</strong> The extension does not read your Lichess username, email, password, messages, game history, or account details.</li>
+      </ul>
+
+      <h2>What the extension does not do</h2>
+      <ul>
+        <li>No network requests to the developer or to third parties.</li>
+        <li>No analytics, telemetry, crash reporting, or usage statistics.</li>
+        <li>No advertising or affiliate tracking.</li>
+        <li>No selling, renting, or sharing of data.</li>
+        <li>No remote code execution. All code and assets are contained in the extension package.</li>
+        <li>No collection of health, financial, authentication, personal communications, location, web history, or personally identifiable information.</li>
+      </ul>
+
+      <h2>Permissions</h2>
+      <ul>
+        <li><strong><code>storage</code></strong>: Stores your display preferences in browser extension storage so they persist and can sync between your own browser tabs/devices.</li>
+        <li><strong>Content script access to <code>https://lichess.org/*</code></strong>: Required to add the captured-pieces display to Lichess pages. It runs only on lichess.org and only performs local DOM processing.</li>
+      </ul>
+      <p>The extension does not request <code>host_permissions</code>, tabs, history, cookies, clipboard, downloads, or any other browser permission.</p>
+
+      <h2>Third-party services and links</h2>
+      <p>The extension contains no third-party SDKs or analytics. Lichess itself is operated independently; your use of lichess.org is governed by Lichess's own terms and privacy policy. The extension is not affiliated with or endorsed by Lichess.</p>
+
+      <h2>Children's privacy</h2>
+      <p>The extension does not collect personal data from anyone, including children.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>If a future version changes data practices (for example, adds a feature that requires network access or new permissions), this policy and the store privacy disclosures will be updated before that version is released.</p>
+
+      <h2>Contact</h2>
+      <p>For privacy questions or bug reports, please open an issue on the project's public GitHub repository: <a href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/issues">github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/issues</a> (or use the support contact listed on the Microsoft Edge Add-ons / Chrome Web Store listing).</p>
+    </article>
+  </main>
+  <footer>
+    <div class="wrap foot-row">
+      <div>© 2026 Makeshift Monkey · <a href="./">Home</a> · <a href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess">GitHub</a></div>
+      <div>Unofficial community extension. Not affiliated with or endorsed by Lichess.</div>
+    </div>
+  </footer>
+</body>
+</html>

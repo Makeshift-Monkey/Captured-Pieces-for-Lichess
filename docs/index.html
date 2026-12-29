@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Captured Pieces for Lichess — every capture, in order</title>
+  <meta name="description" content="Unofficial open-source browser extension for lichess.org: a compact captured-pieces tray, red last-capture dot, and gold/red material lead outlines. No tracking, no network requests.">
+  <meta property="og:title" content="Captured Pieces for Lichess">
+  <meta property="og:description" content="See every captured piece in order on lichess.org — compact tray, last-capture dot, gold/red material lead. Free, open source, no tracking.">
+  <meta property="og:image" content="https://makeshift-monkey.github.io/Captured-Pieces-for-Lichess/hero.png">
+  <meta property="og:url" content="https://makeshift-monkey.github.io/Captured-Pieces-for-Lichess/">
+  <link rel="icon" href="icon.png" type="image/png">
+  <style>
+    :root { color-scheme: dark; --bg:#0a1119; --panel:#121d29; --line:rgba(255,255,255,.12); --text:#eef4fb; --muted:#9fb1c3; --gold:#ffc247; --red:#ff6b5e; --orange:#ff6b3d; --blue:#b7cde4; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin:0; font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif; background:radial-gradient(900px 520px at 10% 0%, rgba(255,194,71,.18), transparent 60%), radial-gradient(800px 520px at 95% 25%, rgba(240,62,62,.10), transparent 55%), var(--bg); color:var(--text); line-height:1.55; }
+    a { color:var(--gold); }
+    .wrap { width:min(1120px, calc(100% - 40px)); margin:0 auto; }
+    header.site { padding:28px 0 10px; }
+    .nav { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; letter-spacing:.02em; text-decoration:none; color:var(--text); }
+    .brand img { width:42px; height:42px; border-radius:11px; }
+    .nav-links { display:flex; gap:18px; flex-wrap:wrap; font-size:14px; font-weight:600; }
+    .nav-links a { color:#c9d6e4; text-decoration:none; }
+    .nav-links a:hover { color:var(--gold); }
+    .hero { padding:34px 0 26px; display:grid; grid-template-columns: 1.05fr .95fr; gap:38px; align-items:center; }
+    .hero h1 { margin:0 0 16px; font-size:clamp(38px, 5vw, 62px); line-height:1.02; letter-spacing:-.035em; }
+    .hero h1 .gold { color:var(--gold); display:block; }
+    .hero p.lead { margin:0 0 24px; font-size:19px; color:#c5d3e1; max-width:590px; }
+    .hero-shot { background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border:1px solid var(--line); border-radius:22px; padding:12px; box-shadow:0 24px 70px rgba(0,0,0,.45); }
+    .hero-shot img { display:block; width:100%; border-radius:14px; }
+    .pills { display:flex; flex-wrap:wrap; gap:9px; margin:0 0 26px; padding:0; list-style:none; }
+    .pills li { display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.06); font-size:14px; font-weight:600; color:#dce7f2; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+    .dot.gold { background:var(--gold); } .dot.red { background:#f03e3e; border:2px solid #fff; width:14px; height:14px; } .dot.orange { background:var(--orange); } .dot.blue { background:var(--blue); }
+    .cta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+    .btn { display:inline-flex; align-items:center; gap:9px; padding:13px 18px; border-radius:12px; font-weight:750; text-decoration:none; border:1px solid var(--line); color:var(--text); background:rgba(255,255,255,.06); }
+    .btn:hover { border-color:rgba(255,194,71,.55); }
+    .btn.primary { background:linear-gradient(135deg, #ffd572, #ffc247); color:#1b1300; border-color:transparent; box-shadow:0 12px 30px rgba(255,194,71,.22); }
+    .note { margin-top:14px; font-size:13px; color:var(--muted); }
+    section { padding:40px 0; }
+    section h2 { margin:0 0 8px; font-size:clamp(26px, 3vw, 36px); letter-spacing:-.02em; }
+    section .sub { margin:0 0 24px; color:var(--muted); max-width:760px; }
+    .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+    .card { background:linear-gradient(180deg, rgba(255,255,255,.065), rgba(255,255,255,.028)); border:1px solid var(--line); border-radius:18px; padding:20px; }
+    .card h3 { margin:0 0 6px; font-size:18px; }
+    .card p { margin:0; color:#b9c9d9; font-size:14.5px; }
+    .gallery { display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; }
+    .gallery figure { margin:0; background:#f2f5f8; border-radius:16px; overflow:hidden; border:1px solid var(--line); }
+    .gallery img { display:block; width:100%; height:auto; }
+    .gallery figcaption { padding:10px 14px; background:#101a24; color:#c9d6e4; font-size:13.5px; }
+    .band { background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)); border:1px solid var(--line); border-radius:22px; padding:26px; display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center; }
+    .band ul { margin:0; padding-left:20px; color:#c5d3e1; }
+    .band li { margin:7px 0; }
+    footer { padding:34px 0 44px; color:var(--muted); font-size:13.5px; border-top:1px solid var(--line); margin-top:24px; }
+    footer .foot-row { display:flex; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+    .legal { max-width:760px; margin:0 auto; }
+    .legal h1 { font-size:36px; letter-spacing:-.02em; margin:22px 0 6px; }
+    .legal h2 { font-size:21px; margin:28px 0 8px; }
+    .legal p, .legal li { color:#c9d6e4; }
+    .legal .effective { color:var(--muted); font-size:14px; margin-bottom:22px; }
+    .legal .summary { background:rgba(255,194,71,.10); border:1px solid rgba(255,194,71,.35); border-radius:14px; padding:16px 18px; }
+    code { background:rgba(255,255,255,.09); padding:1px 5px; border-radius:5px; font-size:.92em; }
+    @media (max-width: 900px) { .hero { grid-template-columns:1fr; } .grid { grid-template-columns:1fr 1fr; } .band { grid-template-columns:1fr; } }
+    @media (max-width: 620px) { .grid, .gallery { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header class="site wrap">
+    <nav class="nav" aria-label="Main navigation">
+      <a class="brand" href="./"><img src="icon.png" alt=""> Captured Pieces <span style="color:var(--gold)">for Lichess</span></a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#gallery">Screenshots</a>
+        <a href="#install">Install</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap" style="padding-top:26px">
+      <div>
+        <h1>Every captured piece,<br><span class="gold">in order.</span></h1>
+        <p class="lead">A compact captured-pieces tray for <strong>lichess.org</strong> — every capture in chronological order, a red dot on the latest capture, and gold / red material lead outlines on unmatched pieces.</p>
+        <ul class="pills">
+          <li><span class="dot red"></span>Latest capture</li>
+          <li><span class="dot gold"></span>You lead</li>
+          <li><span class="dot orange"></span>Opponent leads</li>
+          <li><span class="dot blue"></span>Match Lichess theme</li>
+        </ul>
+        <div class="cta" id="install">
+          <!-- After store approval, replace these two links/buttons with the Edge Add-ons and Chrome Web Store URLs. -->
+          <a class="btn primary" href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases/latest">Download v1.0.0 (ZIP)</a>
+          <a class="btn" href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess">Source on GitHub</a>
+        </div>
+        <p class="note">Free and open source (MIT) · No tracking · No network requests · Only the <code>storage</code> permission.<br>
+        Microsoft Edge Add-ons and Chrome Web Store listings are being prepared — store buttons will replace the ZIP link after approval. Edge Add-ons listings cannot be installed from Chrome; the Chrome Web Store listing is required for a normal Chrome install.</p>
+      </div>
+      <div class="hero-shot">
+        <img src="hero.png" alt="Captured Pieces for Lichess — hero image with the extension tray on a Lichess game">
+      </div>
+    </section>
+
+    <section id="features" class="wrap">
+      <h2>Why players like it</h2>
+      <p class="sub">Lichess's built-in display shows only an abbreviated material difference. Captured Pieces adds the full picture without getting in the way of the board or move list.</p>
+      <div class="grid">
+        <div class="card"><h3>Every capture, in order</h3><p>Both rows list captured pieces oldest → newest (switchable), using your selected Lichess piece set. Hover a piece to highlight where it was captured, the capturing piece and the move; click to pin a short annotation.</p></div>
+        <div class="card"><h3>Red dot = latest capture</h3><p>The game's overall most recent capture gets a white-ringed red dot, so you never lose track of the last exchange.</p></div>
+        <div class="card"><h3>Gold / red material lead</h3><p>Unmatched pieces get a clean piece-shaped outline and tint: gold when you lead, red-orange when your opponent leads, steel-blue when material is level. Flip the board and the perspective swaps instantly.</p></div>
+        <div class="card"><h3>Compact by default, full on demand</h3><p>Two slim rows (~73 px, no header) keep the move list visible. The outside chevron unfolds the full panel with labels, legend, settings gear and collapse button.</p></div>
+        <div class="card"><h3>Make it yours</h3><p>Classic or Match Lichess light/dark colors, auto-width, left/right alignment, dimming, row score badges, usable piece sets and more — all synced across your tabs.</p></div>
+        <div class="card"><h3>Tiny, private, quiet</h3><p>No background service, no analytics, no remote code and no network requests of its own. Only the <code>storage</code> permission. Works on live games, TV, analysis, replays, studies and puzzles.</p></div>
+      </div>
+    </section>
+
+    <section id="gallery" class="wrap">
+      <h2>Screenshots</h2>
+      <p class="sub">Actual extension UI on Lichess pages. Standard chess only; variants keep Lichess's native material display.</p>
+      <div class="gallery">
+        <figure><img src="screenshots/game.png" alt="Compact tray on a finished Lichess game" loading="lazy"><figcaption>Compact tray on a finished game — two rows, score badge and red latest-capture dot.</figcaption></figure>
+        <figure><img src="screenshots/full-example.png" alt="Full panel with header, labels, legend and settings" loading="lazy" style="background:#0e1822"><figcaption>Full panel with header, row labels, legend and settings gear.</figcaption></figure>
+        <figure><img src="screenshots/tv.png" alt="Tray on Lichess TV" loading="lazy"><figcaption>Lichess TV — two rows replace the native material area.</figcaption></figure>
+        <figure><img src="screenshots/puzzle.png" alt="Tray on a Lichess puzzle" loading="lazy"><figcaption>Puzzles — all material missing from the starting set so far.</figcaption></figure>
+        <figure><img src="screenshots/popup.png" alt="Extension popup with live preview and settings" loading="lazy" style="background:#0e1822"><figcaption>Popup with live preview, settings and reset.</figcaption></figure>
+        <figure><img src="screenshots/mobile.png" alt="Narrow/mobile layout" loading="lazy" style="max-width:320px;margin:0 auto;background:#0e1822"><figcaption>Narrow / mobile portrait layout.</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="wrap">
+      <div class="band">
+        <div>
+          <h2 style="margin-top:0">Install</h2>
+          <p class="sub">Manifest V3; needs Chromium 111 or newer. Microsoft Edge and Google Chrome on Windows are the primary targets.</p>
+          <div class="cta">
+            <a class="btn primary" href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases/latest">GitHub release ZIP</a>
+            <a class="btn" href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess#install-on-windows-1011">Install instructions</a>
+          </div>
+        </div>
+        <ul>
+          <li><strong>Edge Add-ons:</strong> pending certification — listing link will be added here.</li>
+          <li><strong>Chrome Web Store:</strong> being prepared; needed for a normal Chrome install (Edge Add-ons cannot be installed from Chrome).</li>
+          <li><strong>Unpacked (developer mode):</strong> download the ZIP, extract it, then load the folder containing <code>manifest.json</code> from <code>edge://extensions</code> or <code>chrome://extensions</code>.</li>
+          <li><strong>Help &amp; bug reports:</strong> <a href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/issues">GitHub Issues</a>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <div>© 2026 Makeshift Monkey · Code licensed under <a href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/blob/main/LICENSE">MIT</a> · <a href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/blob/main/THIRD-PARTY-NOTICES.md">Icon attribution</a></div>
+      <div><a href="privacy.html">Privacy policy</a> · <a href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess">GitHub</a></div>
+    </div>
+    <div class="wrap" style="margin-top:12px">Unofficial community extension. Not affiliated with or endorsed by Lichess. “Lichess” is used only to describe compatibility.</div>
+  </footer>
+</body>
+</html>

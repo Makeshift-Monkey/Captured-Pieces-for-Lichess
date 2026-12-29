@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Captured Pieces for Lichess",
+  "short_name": "Captured Pieces",
+  "version": "1.0.0",
+  "description": "See every captured piece in order on lichess.org - compact tray, last-capture dot, gold/red material lead outlines.",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Captured Pieces for Lichess",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://lichess.org/*"],
+      "js": ["src/logic.js", "src/settings.js", "src/content.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Settings = require('../src/settings.js');
+
+function makeLocalStorage(initial) {
+  const store = new Map(Object.entries(initial || {}));
+  return {
+    getItem: (key) => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key)
+  };
+}
+
+test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
+  assert.deepEqual(Settings.normalize(null), Settings.cloneDefaults());
+  assert.deepEqual(Settings.normalize({ enabled: false, hideNative: 'no', bogus: true }), {
+    enabled: false,
+    hideNative: true,
+    compactMode: true,
+    newestOnRight: true,
+    alignLeft: true,
+    autoWidth: true,
+    colorScheme: 'classic',
+    highlightSurplus: true,
+    dimMatched: false,
+    showScores: true,
+    showLegend: true,
+    useLichessPieces: true
+  });
+  assert.equal(Settings.normalize({ colorScheme: 'lichess' }).colorScheme, 'lichess');
+  assert.equal(Settings.normalize({ colorScheme: 'neon' }).colorScheme, 'classic');
+  assert.deepEqual(Settings.normalize({ dimMatched: true, showScores: false }).dimMatched, true);
+  assert.deepEqual(Settings.normalize({ dimMatched: true, showScores: false }).showScores, false);
+});
+
+test('localStorage fallback round-trips settings', async () => {
+  globalThis.localStorage = makeLocalStorage();
+  delete globalThis.chrome;
+
+  const defaults = await Settings.load();
+  assert.deepEqual(defaults, Settings.cloneDefaults());
+
+  const saved = await Settings.save({ enabled: true, dimMatched: true, showLegend: false });
+  assert.equal(saved.dimMatched, true);
+  assert.equal(saved.showLegend, false);
+
+  const loaded = await Settings.load();
+  assert.equal(loaded.dimMatched, true);
+  assert.equal(loaded.showLegend, false);
+  assert.equal(loaded.highlightSurplus, true);
+});
+
+test('corrupt localStorage data falls back to defaults without throwing', async () => {
+  globalThis.localStorage = makeLocalStorage({ [Settings.STORAGE_KEY]: '{not json' });
+  delete globalThis.chrome;
+  const loaded = await Settings.load();
+  assert.deepEqual(loaded, Settings.cloneDefaults());
+});
+
+test('chrome.storage.sync is preferred, and subscribe receives normalized updates', async () => {
+  delete globalThis.localStorage;
+  const store = { [Settings.STORAGE_KEY]: { enabled: false, dimMatched: true } };
+  const listeners = new Set();
+
+  globalThis.chrome = {
+    storage: {
+      sync: {
+        get: async (key) => ({ [key]: store[key] }),
+        set: async (value) => Object.assign(store, value)
+      },
+      onChanged: {
+        addListener: (fn) => listeners.add(fn),
+        removeListener: (fn) => listeners.delete(fn)
+      }
+    }
+  };
+
+  try {
+    const loaded = await Settings.load();
+    assert.equal(loaded.enabled, false);
+    assert.equal(loaded.dimMatched, true);
+    assert.equal(loaded.hideNative, true);
+
+    await Settings.save({ enabled: true, highlightSurplus: false });
+    assert.equal(store[Settings.STORAGE_KEY].enabled, true);
+    assert.equal(store[Settings.STORAGE_KEY].highlightSurplus, false);
+
+    let received = null;
+    const unsubscribe = Settings.subscribe((next) => {
+      received = next;
+    });
+    assert.equal(listeners.size, 1);
+    for (const fn of listeners) {
+      fn(
+        { [Settings.STORAGE_KEY]: { newValue: { enabled: false, showScores: false } } },
+        'sync'
+      );
+    }
+    assert.equal(received.enabled, false);
+    assert.equal(received.showScores, false);
+    assert.equal(received.hideNative, true);
+
+    unsubscribe();
+    assert.equal(listeners.size, 0);
+  } finally {
+    delete globalThis.chrome;
+  }
+});

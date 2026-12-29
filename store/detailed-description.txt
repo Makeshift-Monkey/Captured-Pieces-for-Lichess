@@ -1,0 +1,13 @@
+See every captured piece on Lichess at a glance. Lichess's built-in display only shows the abbreviated material difference; Captured Pieces adds a clear tray with every capture for both sides.
+
+• Compact two-line mode by default (about 73px tall, no header) with a button to unfold the full panel — keeps the move list visible.
+• All captures in exact chronological order. The newest capture stays at the right edge (switchable to the left); the overall last capture gets a white-ringed red dot.
+• Material lead shown with a clean, piece-shaped outline and light tint on unmatched pieces: gold when you lead, red-orange when your opponent leads, steel-blue when material is level.
+• Works on live games, correspondence, Lichess TV, analysis, game replay, studies and puzzles. Uses your selected Lichess piece set automatically.
+• Works even if Lichess's “Material difference” setting is off; can hide the native small material markers.
+• Hover a captured piece to highlight where it was captured, the capturing piece and the capturing move; click to pin a short annotation.
+• Compact or full panel, classic or Match Lichess light/dark colors, auto-width, alignment, dimming and more in the popup and inline settings.
+• Tiny, fast and private: no background service, no analytics, no network requests, only the `storage` permission; settings sync between your tabs.
+• Standard chess only; other variants keep Lichess's native display.
+
+Unofficial community extension. Not affiliated with or endorsed by Lichess. Free and open source (MIT; icon artwork credits in the repository).
