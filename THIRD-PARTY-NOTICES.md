@@ -28,6 +28,14 @@ The adapted icon artwork is made available under **CC BY-SA 3.0**
 option. The rest of the extension's source code is licensed under the MIT
 License (see [LICENSE](LICENSE)).
 
+## Schematic piece icon shapes — Lichess mono pieces
+
+The optional schematic piece icons in `src/schematic.js` reuse simplified path
+data from the **mono** piece set in the Lichess repository
+(`public/piece/mono/P.svg`, `N.svg`, `B.svg`, `R.svg`, `Q.svg` at
+<https://github.com/lichess-org/lila>). They are recoloured at runtime with
+theme CSS variables; no external assets are fetched.
+
 ## Screenshots and promotional artwork
 
 Screenshots and store/promotional images in `docs/`, `store/`, and `tests/`

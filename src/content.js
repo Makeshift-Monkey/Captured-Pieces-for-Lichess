@@ -13,6 +13,7 @@
   const Logic = globalThis.LCPLogic;
   const Settings = globalThis.LCPSettings;
   const I18n = globalThis.LCPI18n;
+  const Schematic = globalThis.LCPSchematic;
   if (!Logic || !Settings) return;
 
   function t(key, vars) {
@@ -38,6 +39,7 @@
     { key: 'showScores', labelKey: 'sShowScores' },
     { key: 'showLegend', labelKey: 'sShowLegend' },
     { key: 'useLichessPieces', labelKey: 'sUseLichessPieces' },
+    { key: 'schematicPieces', labelKey: 'sSchematicIcons' },
     { key: 'compactMode', labelKey: 'sCompactMode' }
   ]);
   const INLINE_SELECTS = Object.freeze([
@@ -47,7 +49,11 @@
       options: [
         ['right', 'positionRight'],
         ['names', 'positionNames'],
-        ['both', 'positionBoth']
+        ['both', 'positionBoth'],
+        ['left', 'positionLeft'],
+        ['rightLeft', 'positionRightLeft'],
+        ['namesLeft', 'positionNamesLeft'],
+        ['all', 'positionAll']
       ]
     },
     {
@@ -127,6 +133,25 @@
     if (className) el.className = className;
     if (text != null) el.textContent = text;
     return el;
+  }
+
+  function capturePositionFlags(position) {
+    const pos = position || 'right';
+    return {
+      rightTray: pos === 'right' || pos === 'both' || pos === 'rightLeft' || pos === 'all',
+      rightNames: pos === 'names' || pos === 'both' || pos === 'namesLeft' || pos === 'all',
+      leftNames: pos === 'left' || pos === 'rightLeft' || pos === 'namesLeft' || pos === 'all'
+    };
+  }
+
+  function fillGlyph(glyph, role) {
+    if (settings.schematicPieces && Schematic) {
+      glyph.classList.add('lcp-piece__glyph--schematic');
+      glyph.innerHTML = Schematic.svg(role);
+    } else {
+      glyph.classList.remove('lcp-piece__glyph--schematic');
+      glyph.textContent = GLYPHS[role] || '';
+    }
   }
 
   function asSan(raw) {
@@ -531,8 +556,9 @@
       'span',
       'lcp-capture-tip__piece lcp-piece--' + color + ' lcp-piece--' + role
     );
-    const glyph = makeElement('span', 'lcp-piece__glyph', GLYPHS[role] || '');
+    const glyph = makeElement('span', 'lcp-piece__glyph');
     glyph.setAttribute('aria-hidden', 'true');
+    fillGlyph(glyph, role);
     icon.append(glyph);
     const square = detail.capturedSquare || detail.toSquare || '';
     const key = square ? 'tipCapturedBy' : 'tipCapturedByNoSquare';
@@ -1042,7 +1068,19 @@
       'lcp-expand-btn',
       t('buttonExpand'),
       ICON_CHEVRON_DOWN,
-      false
+      false,
+      () => {
+        const triggerOnly = !!(
+          binding &&
+          binding.panel &&
+          binding.panel.classList.contains('lcp-panel--trigger-only')
+        );
+        toggleCompactMode();
+        if (triggerOnly && binding && binding.panel) {
+          const gear = binding.panel.querySelector('.lcp-settings-btn');
+          if (gear) gear.click();
+        }
+      }
     );
     sideRail.append(expand);
     refs.compactScore = compactScore;
@@ -1144,8 +1182,9 @@
       );
       pieceEl.removeAttribute('title');
 
-      const glyph = makeElement('span', 'lcp-piece__glyph', GLYPHS[piece.role]);
+      const glyph = makeElement('span', 'lcp-piece__glyph');
       glyph.setAttribute('aria-hidden', 'true');
+      fillGlyph(glyph, piece.role);
       pieceEl.append(glyph);
       if (piece.lastMove) {
         const dot = makeElement('span', 'lcp-piece__dot');
@@ -1333,7 +1372,11 @@
       try {
         if (item.tray && item.tray.parentNode) item.tray.remove();
         if (item.el) {
-          item.el.classList.remove('lcp-has-nick-tray');
+          item.el.classList.remove(
+            'lcp-has-nick-tray',
+            'lcp-has-nick-tray--left',
+            'lcp-has-nick-tray--right'
+          );
           delete item.el.dataset.lcpNickSide;
         }
       } catch (_error) {
@@ -1343,82 +1386,144 @@
     target.nickState = null;
   }
 
-  function collectNickTargets(target, playerColor) {
-    const scope = target.kind === 'round' ? target.host : target.main || target.host;
-    if (!scope) return [];
-    const selector = [
-      '.ruser-top',
-      '.ruser-bottom',
-      '.ruser',
-      '.study__player-top',
-      '.study__player-bot',
-      '.study__player-bottom',
-      '.relay-board-player-top',
-      '.relay-board-player-bot',
-      '.relay-board-player-bottom'
-    ].join(', ');
+  function collectNickTargets(target, playerColor, flags) {
     const elements = [];
     const seen = new Set();
-    for (const el of scope.querySelectorAll(selector)) {
-      if (seen.has(el)) continue;
+    const pushElement = (el, side, region) => {
+      if (seen.has(el)) return;
       seen.add(el);
-      if (el.closest('.lcp-panel') || el.closest('.lcp-nick-tray')) continue;
+      if (el.closest('.lcp-panel') || el.closest('.lcp-nick-tray')) return;
       try {
-        if (el.getClientRects().length === 0) continue;
+        if (el.getClientRects().length === 0) return;
       } catch (_error) {
         /* keep element in non-layout environments */
       }
-      const className = ' ' + String(el.className || '') + ' ';
-      let isTop;
-      if (/\btop\b|[-_]top\b/.test(className)) isTop = true;
-      else if (/\bbottom\b|\bbot\b|[-_](?:bottom|bot)\b/.test(className)) isTop = false;
-      else {
-        try {
-          const rect = el.getBoundingClientRect();
-          const boardRect = target.board.getBoundingClientRect();
-          isTop = rect.top + rect.height / 2 < boardRect.top + boardRect.height / 2;
-        } catch (_error) {
-          isTop = false;
+      elements.push({ el: el, side: side, region: region });
+    };
+
+    if (flags.rightNames) {
+      const scope = target.kind === 'round' ? target.host : target.main || target.host;
+      if (scope) {
+        const selector = [
+          '.ruser-top',
+          '.ruser-bottom',
+          '.ruser',
+          '.study__player-top',
+          '.study__player-bot',
+          '.study__player-bottom',
+          '.relay-board-player-top',
+          '.relay-board-player-bot',
+          '.relay-board-player-bottom'
+        ].join(', ');
+        for (const el of scope.querySelectorAll(selector)) {
+          if (el.closest('.lcp-panel') || el.closest('.lcp-nick-tray')) continue;
+          try {
+            if (el.getClientRects().length === 0) continue;
+          } catch (_error) {
+            /* keep element in non-layout environments */
+          }
+          const className = ' ' + String(el.className || '') + ' ';
+          let isTop;
+          if (/\btop\b|[-_]top\b/.test(className)) isTop = true;
+          else if (/\bbottom\b|\bbot\b|[-_](?:bottom|bot)\b/.test(className)) isTop = false;
+          else {
+            try {
+              const rect = el.getBoundingClientRect();
+              const boardRect = target.board.getBoundingClientRect();
+              isTop = rect.top + rect.height / 2 < boardRect.top + boardRect.height / 2;
+            } catch (_error) {
+              isTop = false;
+            }
+          }
+          const bottomColor = playerColor === 'black' ? 'black' : 'white';
+          const topColor = bottomColor === 'white' ? 'black' : 'white';
+          let side = isTop ? topColor : bottomColor;
+          const explicit = el.querySelector('.relay-player-white, .relay-player-black');
+          if (explicit) {
+            side = explicit.classList.contains('relay-player-white') ? 'white' : 'black';
+          }
+          pushElement(el, side, 'right');
         }
       }
-      const bottomColor = playerColor === 'black' ? 'black' : 'white';
-      const topColor = bottomColor === 'white' ? 'black' : 'white';
-      let side = isTop ? topColor : bottomColor;
-      const explicit = el.querySelector('.relay-player-white, .relay-player-black');
-      if (explicit) {
-        side = explicit.classList.contains('relay-player-white') ? 'white' : 'black';
+    }
+
+    if (flags.leftNames) {
+      const leftScope = document;
+      if (leftScope) {
+        const leftSelector = [
+          '.game__meta__players .player',
+          '.game__meta .player',
+          '.analyse__players .player'
+        ].join(', ');
+        for (const el of leftScope.querySelectorAll(leftSelector)) {
+          if (el.closest('.lcp-panel') || el.closest('.lcp-nick-tray')) continue;
+          try {
+            if (el.getClientRects().length === 0) continue;
+          } catch (_error) {
+            /* keep element in non-layout environments */
+          }
+          const tokens = String(el.className || '').split(/\s+/);
+          let side = null;
+          if (tokens.includes('white')) side = 'white';
+          else if (tokens.includes('black')) side = 'black';
+          if (!side) {
+            const firstLink = el.querySelector('.user-link');
+            if (firstLink && firstLink.classList.contains('white')) side = 'white';
+            else if (firstLink && firstLink.classList.contains('black')) side = 'black';
+          }
+          if (!side) continue;
+          pushElement(el, side, 'left');
+        }
       }
-      elements.push({ el: el, side: side });
     }
     return elements;
   }
 
   function renderNickRows(target, result, display, playerColor) {
-    const active = settings.capturePosition === 'names' || settings.capturePosition === 'both';
+    const flags = capturePositionFlags(settings.capturePosition);
+    const active = flags.rightNames || flags.leftNames;
     if (!active) {
       clearNickRows(target);
-      if (target.panel) target.panel.hidden = false;
+      if (target.panel) {
+        target.panel.hidden = false;
+        target.panel.classList.remove('lcp-panel--trigger-only');
+      }
       return;
     }
-    const targets = collectNickTargets(target, playerColor);
-    // If the page has no player-name blocks (for example a puzzle), keep the
-    // regular right-side tray visible instead of hiding all captures.
-    if (target.panel) target.panel.hidden = settings.capturePosition === 'names' && targets.length > 0;
+    const targets = collectNickTargets(target, playerColor, flags);
+    // If this page has no player-name blocks (for example a puzzle), keep the
+    // regular right-side tray visible instead of hiding all captures. When
+    // the right tray is off but nickname rows are active, leave a small
+    // trigger button so the settings menu stays reachable.
+    if (target.panel) {
+      target.panel.hidden = false;
+      const triggerOnly = !flags.rightTray && targets.length > 0;
+      target.panel.classList.toggle('lcp-panel--trigger-only', triggerOnly);
+      const targetRefs = target.panel._lcp;
+      if (targetRefs && targetRefs.expandBtn) {
+        const label = t(triggerOnly ? 'buttonShowSettings' : 'buttonExpand');
+        targetRefs.expandBtn.title = label;
+        targetRefs.expandBtn.setAttribute('aria-label', label);
+      }
+    }
     const lang = I18n ? I18n.getLanguage() : 'en';
+    const targetKeys = targets.map((item) => item.region + ':' + item.side).join('|');
     const signature = JSON.stringify([
       settings.capturePosition,
       settings.highlightSurplus,
       settings.pieceOrder,
+      settings.schematicPieces,
       settings.newestOnRight,
       settings.alignLeft,
       settings.showScores,
       settings.dimMatched,
       settings.dimStrength,
+      settings.compactMode,
       playerColor,
       lang,
       display.rows,
       result && result.leader,
-      targets.length
+      targetKeys
     ]);
     if (
       target.nickState &&
@@ -1440,9 +1545,10 @@
     for (const info of targets) {
       const pieces = display.rows[info.side] || [];
       if (!pieces.length) continue;
-      const tray = makeElement('div', 'lcp-nick-tray lcp-nick-tray--' + info.side);
+      const tray = makeElement('div', 'lcp-nick-tray lcp-nick-tray--' + info.side + ' lcp-nick-tray--' + info.region);
       tray.dataset.lcpUi = 'true';
       tray.dataset.side = info.side;
+      tray.dataset.region = info.region;
       tray.dataset.advantage = advantage.relation;
       tray.classList.toggle('lcp-has-surplus', !!(settings.highlightSurplus && result.hasSurplus));
       tray.classList.toggle('lcp-dim-matched', !!settings.dimMatched);
@@ -1461,8 +1567,9 @@
       tray.addEventListener('click', handlePanelClick);
       info.el.append(tray);
       info.el.classList.add('lcp-has-nick-tray');
+      info.el.classList.add('lcp-has-nick-tray--' + info.region);
       info.el.dataset.lcpNickSide = info.side;
-      items.push({ el: info.el, tray: tray, side: info.side });
+      items.push({ el: info.el, tray: tray, side: info.side, region: info.region });
     }
     target.nickState = { signature: signature, items: items };
   }
@@ -1498,6 +1605,7 @@
       settings.showScores,
       settings.showLegend,
       settings.useLichessPieces,
+      settings.schematicPieces,
       settings.topMatchesBoard,
       settings.compactDot,
       settings.capturePosition,
@@ -1797,6 +1905,9 @@
 
   function applyRootClasses() {
     ensureOutlineFilters();
+    if (syncLanguage()) {
+      /* language change may have invalidated static panel labels */
+    }
     const enabled = !!settings.enabled;
     const hasPanel = !!(binding && binding.panel && binding.panel.isConnected);
     const scheme = detectLichessTheme();
@@ -1804,7 +1915,14 @@
     root.classList.toggle('lcp-enabled', enabled);
     root.classList.toggle('lcp-hide-native', enabled && settings.hideNative);
     root.classList.toggle('lcp-show-native', enabled && !settings.hideNative);
-    root.classList.toggle('lcp-classic-pieces', !settings.useLichessPieces || !pieceVarsPresent());
+    root.classList.toggle(
+      'lcp-schematic-pieces',
+      !!(settings.schematicPieces && Schematic)
+    );
+    root.classList.toggle(
+      'lcp-classic-pieces',
+      !settings.schematicPieces && (!settings.useLichessPieces || !pieceVarsPresent())
+    );
     root.classList.toggle('lcp-active', enabled && hasPanel);
     root.classList.toggle('lcp-color-classic', !fit);
     root.classList.toggle('lcp-color-lichess', fit);

@@ -59,10 +59,11 @@ I checked the official site and the main existing enhancement options before bui
   - **Match Lichess** (default): light/dark flat styling that follows the page's current Lichess theme. In dark mode the black-piece row uses Lichess's muted light grey and the white-piece row uses the game-info card background; in light mode both rows use restrained Lichess greys. The compact area has no enclosing outline — only a vertical divider between the rows and the unfold button, spaced evenly between them and coloured like the unfold button. The divider is vertically inset to run from where the top row's rounded corner becomes straight down to where the bottom row's straight edge begins rounding. Golden outline glows around the tray and rows are disabled; the material-lead badge and piece outlines keep their gold/red-orange meaning.
   - **Classic**: the original dark tray with gold/red-orange accents.
 - **More layout options**:
-  - **Position**: show the tray on the right only, under player nicknames only (each player's captures directly under their name, with a score badge for the leader), or in both places.
+  - **Position**: show the tray on the right only, under right-side player names, under the left game-info player names, or in any combination of those places (including everywhere, or only one side to keep the move list compact).
   - **Compact row colour dots**: none, inside the row's top-left corner, or Lichess-style just left of the row.
   - **Dim matched captures**: when enabled, the label itself becomes a draggable fill slider that controls how translucent matched pieces become.
   - **Piece order**: chronological, or Chess.com-style grouping by type (pawns, bishops, knights, rooks, queens) with identical pieces tightly stacked.
+  - **Schematic piece icons**: optional two-tone outline/fill icons based on Lichess's mono shapes, coloured with the active Lichess theme palette. Non-surplus pieces in the Lichess theme also get a subtle theme-coloured contrast outline so dark/light pieces never fade into the background.
   - **Interface language** follows the Lichess language setting automatically (20 major Lichess languages; unsupported languages fall back to English).
 - The chosen mode, alignment and color scheme are saved and synced across tabs; expanding/collapsing on the page also updates the open popup.
 
@@ -171,7 +172,7 @@ The extension is Manifest V3 and needs Chromium 111 or newer. Store listings are
 
 - **Microsoft Edge Add-ons:** free listing, pending certification. Link will be added here once approved.
 - **Google Chrome Web Store:** one-time registration required; Edge Add-ons listings cannot be installed in Chrome. Until the Chrome listing is live, use the GitHub release ZIP with “Load unpacked” below (or Edge, which can also install from the Chrome Web Store once that listing exists).
-- **GitHub Releases:** download `captured-pieces-for-lichess-v1.1.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
+- **GitHub Releases:** download `captured-pieces-for-lichess-v1.2.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
 
 ### Microsoft Edge (store)
 
@@ -179,7 +180,7 @@ Once the Edge Add-ons listing is live, open its page in Microsoft Edge and click
 
 ### Microsoft Edge (developer / unpacked)
 
-1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.1.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
+1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.2.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
 2. Open **`edge://extensions`** in Edge.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json` (for this workspace: `L:\projects\web\lichess`).
@@ -298,7 +299,7 @@ Requirements: Node.js 20+ (developed on Node 24) and npm on Windows.
 npm install          # only needed for tests/tooling (runtime has no dependencies)
 npm test             # 41 unit tests for capture math, SAN replay, hover details, rows, advantage perspective, settings
 npm run test:e2e     # real extension in Edge + deterministic fixture + real lichess.org smoke tests
-npm run pack         # builds dist/captured-pieces-for-lichess-v1.1.0.zip
+npm run pack         # builds dist/captured-pieces-for-lichess-v1.2.0.zip
 node scripts/render-icons.mjs   # regenerates icons/*.png from icons/icon.svg
 node scripts/make-assets.mjs    # regenerates store/*.png and docs/hero.png from screenshots/icons
 ```

@@ -50,6 +50,7 @@ const DEFAULT_CONTROLS = {
   showScores: true,
   showLegend: true,
   useLichessPieces: true,
+  schematicPieces: false,
   topMatchesBoard: true,
   compactDot: 'none',
   capturePosition: 'right',

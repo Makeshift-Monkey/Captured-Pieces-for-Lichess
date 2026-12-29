@@ -15,7 +15,15 @@
   const STORAGE_KEY = 'lcpSettingsV1';
   const COLOR_SCHEMES = Object.freeze(['classic', 'lichess']);
   const COMPACT_DOTS = Object.freeze(['none', 'inside', 'left']);
-  const CAPTURE_POSITIONS = Object.freeze(['right', 'names', 'both']);
+  const CAPTURE_POSITIONS = Object.freeze([
+    'right',
+    'names',
+    'both',
+    'left',
+    'rightLeft',
+    'namesLeft',
+    'all'
+  ]);
   const PIECE_ORDERS = Object.freeze(['chronological', 'chesscom']);
 
   const DEFAULTS = Object.freeze({
@@ -32,6 +40,7 @@
     showScores: true,
     showLegend: true,
     useLichessPieces: true,
+    schematicPieces: false,
     topMatchesBoard: true,
     compactDot: 'none',
     capturePosition: 'right',

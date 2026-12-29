@@ -3,6 +3,7 @@
 
   const Settings = globalThis.LCPSettings;
   const I18n = globalThis.LCPI18n;
+  const Schematic = globalThis.LCPSchematic;
   if (!Settings) return;
 
   function t(key, vars) {
@@ -16,6 +17,19 @@
     compact: preview.querySelector('[data-preview-panel="compact"]'),
     full: preview.querySelector('[data-preview-panel="full"]')
   };
+  const PIECE_ROLES = ['pawn', 'knight', 'bishop', 'rook', 'queen'];
+  const previewGlyphs = [
+    ...document.querySelectorAll('[data-preview-panel] .lcp-piece')
+  ]
+    .map((piece) => {
+      const glyph = piece.querySelector('.lcp-piece__glyph');
+      if (!glyph) return null;
+      const role =
+        PIECE_ROLES.find((candidate) => piece.classList.contains('lcp-piece--' + candidate)) ||
+        'pawn';
+      return { glyph: glyph, role: role, original: glyph.innerHTML };
+    })
+    .filter(Boolean);
   const newestHint = document.getElementById('newestHint');
   const dimSetting = document.getElementById('dimSetting');
   const dimToggle = dimSetting ? dimSetting.querySelector('[data-setting="dimMatched"]') : null;
@@ -40,6 +54,15 @@
     document.documentElement.classList.toggle('lcp-scheme-dark', true);
     document.documentElement.classList.toggle('lcp-scheme-light', false);
     document.documentElement.classList.toggle('lcp-auto-width', !!settings.autoWidth);
+    document.documentElement.classList.toggle(
+      'lcp-schematic-pieces',
+      !!(settings.schematicPieces && Schematic)
+    );
+
+    for (const item of previewGlyphs) {
+      item.glyph.innerHTML =
+        settings.schematicPieces && Schematic ? Schematic.svg(item.role) : item.original;
+    }
 
     if (dimSetting) {
       dimSetting.classList.toggle('is-active', !!settings.dimMatched);

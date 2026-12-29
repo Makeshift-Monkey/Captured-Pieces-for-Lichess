@@ -29,6 +29,7 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
     showScores: true,
     showLegend: true,
     useLichessPieces: true,
+    schematicPieces: false,
     topMatchesBoard: true,
     compactDot: 'none',
     capturePosition: 'right',
@@ -39,7 +40,12 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
   assert.equal(Settings.normalize({ compactDot: 'left' }).compactDot, 'left');
   assert.equal(Settings.normalize({ compactDot: 'bogus' }).compactDot, 'none');
   assert.equal(Settings.normalize({ capturePosition: 'both' }).capturePosition, 'both');
+  assert.equal(Settings.normalize({ capturePosition: 'left' }).capturePosition, 'left');
+  assert.equal(Settings.normalize({ capturePosition: 'rightLeft' }).capturePosition, 'rightLeft');
+  assert.equal(Settings.normalize({ capturePosition: 'namesLeft' }).capturePosition, 'namesLeft');
+  assert.equal(Settings.normalize({ capturePosition: 'all' }).capturePosition, 'all');
   assert.equal(Settings.normalize({ capturePosition: 'up' }).capturePosition, 'right');
+  assert.equal(Settings.normalize({ schematicPieces: true }).schematicPieces, true);
   assert.equal(Settings.normalize({ pieceOrder: 'chesscom' }).pieceOrder, 'chesscom');
   assert.equal(Settings.normalize({ pieceOrder: 'bogus' }).pieceOrder, 'chronological');
   assert.equal(Settings.normalize({ dimStrength: 175 }).dimStrength, 100);

@@ -33,7 +33,7 @@ body {
 }
 
 .popup {
-  padding: 4px 11px 2px;
+  padding: 3px 11px 2px;
 }
 
 /* Hero -------------------------------------------------------------------- */
@@ -162,7 +162,7 @@ body {
 
 /* Preview ----------------------------------------------------------------- */
 .preview {
-  margin-bottom: 1px;
+  margin-bottom: 0;
   padding: 2px 8px 3px;
   border: 1px solid var(--line);
   border-radius: 13px;
@@ -230,11 +230,11 @@ body {
 }
 
 .lcp-preview:not(.lcp-panel--compact) .lcp-rows {
-  gap: 4px;
+  gap: 3px;
 }
 
 .lcp-preview:not(.lcp-panel--compact) .lcp-row {
-  padding: 1px 6px 0;
+  padding: 0 6px 0;
 }
 
 .lcp-preview:not(.lcp-panel--compact) .lcp-row-head {
@@ -349,7 +349,7 @@ html.lcp-classic-pieces .lcp-preview:not(.lcp-panel--compact) .lcp-piece__glyph 
 }
 
 .section-label {
-  padding: 2px 1px 0;
+  padding: 1px 1px 0;
   color: #7e8ea3;
   font-size: 8px;
   font-weight: 800;
@@ -360,7 +360,7 @@ html.lcp-classic-pieces .lcp-preview:not(.lcp-panel--compact) .lcp-piece__glyph 
 
 .section-label:not(:first-child) {
   margin-top: 1px;
-  padding-top: 2px;
+  padding-top: 1px;
   border-top: 1px solid var(--line);
 }
 
@@ -387,9 +387,9 @@ html.lcp-classic-pieces .lcp-preview:not(.lcp-panel--compact) .lcp-piece__glyph 
 
 .setting-title {
   color: #e9eef5;
-  font-size: 10.4px;
+  font-size: 10.2px;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.02;
   transition: color 0.15s ease;
 }
 
@@ -485,9 +485,9 @@ html.lcp-classic-pieces .lcp-preview:not(.lcp-panel--compact) .lcp-piece__glyph 
 
 .setting-desc {
   color: #8797ab;
-  font-size: 9px;
+  font-size: 8.8px;
   font-weight: 500;
-  line-height: 1.02;
+  line-height: 1;
 }
 
 /* Footer ------------------------------------------------------------------ */
@@ -496,14 +496,14 @@ html.lcp-classic-pieces .lcp-preview:not(.lcp-panel--compact) .lcp-piece__glyph 
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 1px;
+  margin-top: 0;
   padding: 0 2px;
 }
 
 .reset {
   flex: 0 0 auto;
   margin: 0;
-  padding: 5px 8px;
+  padding: 4px 8px;
   color: #c7d2e0;
   font: inherit;
   font-size: 10.5px;

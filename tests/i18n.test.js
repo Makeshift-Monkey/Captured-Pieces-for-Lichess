@@ -19,6 +19,8 @@ test('translations cover major Lichess languages and fall back to English keys',
     assert.ok(I18n.SUPPORTED.includes(lang), `supports ${lang}`);
     assert.ok(I18n.translate('appName', null, lang), `appName for ${lang}`);
     assert.ok(I18n.translate('legendLatest', null, lang), `legendLatest for ${lang}`);
+    assert.ok(I18n.translate('schematicPieces', null, lang), `schematicPieces for ${lang}`);
+    assert.ok(I18n.translate('positionAll', null, lang), `positionAll for ${lang}`);
   }
   assert.equal(I18n.translate('statusWhiteLead', { n: 5 }, 'en'), 'White +5');
   assert.equal(I18n.translate('statusWhiteLead', { n: 5 }, 'ru'), 'Белые +5');

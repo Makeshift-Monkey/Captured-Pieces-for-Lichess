@@ -4,8 +4,8 @@ Prepared for **Microsoft Edge Add-ons** (first) and **Google Chrome Web Store**
 (second). Copy the fields below into the Partner Center / Developer Dashboard.
 
 - **Project:** Captured Pieces for Lichess
-- **Version:** 1.1.0
-- **Package:** `dist/captured-pieces-for-lichess-v1.1.0.zip` (manifest at ZIP root)
+- **Version:** 1.2.0
+- **Package:** `dist/captured-pieces-for-lichess-v1.2.0.zip` (manifest at ZIP root)
 - **Publisher:** Makeshift Monkey
 - **GitHub:** <https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess>
 - **Homepage:** <https://makeshift-monkey.github.io/Captured-Pieces-for-Lichess/>
@@ -105,7 +105,7 @@ See `store/detailed-description.txt` (250–10,000 characters).
 | Screenshot 5 — Lichess TV, puzzle, mobile | 1280×800 | `store/screenshot-5-1280x800.png` |
 | Small promotional tile | 440×280 | `store/small-promo-440x280.png` |
 | Large promotional tile / marquee | 1400×560 | `store/large-promo-1400x560.png` |
-| Extension package | ZIP | `dist/captured-pieces-for-lichess-v1.1.0.zip` |
+| Extension package | ZIP | `dist/captured-pieces-for-lichess-v1.2.0.zip` |
 
 ## Store links (fill in after approval)
 

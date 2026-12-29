@@ -9,12 +9,41 @@ html {
   --lcp-hover: #4c9aff;
   --lcp-hover-soft: rgba(76, 154, 255, 0.26);
   --lcp-hover-square: rgba(76, 154, 255, 0.42);
+  --lcp-schematic-light: #d6e0ec;
+  --lcp-schematic-dark: #11161d;
 }
 
 html.lcp-color-lichess {
   --lcp-hover: var(--c-primary, #3692e7);
   --lcp-hover-soft: color-mix(in srgb, var(--lcp-hover) 26%, transparent);
   --lcp-hover-square: color-mix(in srgb, var(--lcp-hover) 44%, transparent);
+}
+
+html.lcp-color-lichess.lcp-scheme-dark {
+  --lcp-schematic-light: var(--c-font-dim, #949494);
+  --lcp-schematic-dark: var(--c-bg-box, #1b1a18);
+}
+
+html.lcp-color-lichess.lcp-scheme-light {
+  --lcp-schematic-light: var(--c-bg-zebra2, #ecebeb);
+  --lcp-schematic-dark: var(--c-font-clear, #333333);
+}
+
+/* Lichess color scheme: give dark-theme black pieces and light-theme white
+   pieces a subtle theme-coloured outline so they never melt into the
+   background. Surplus pieces keep their gold/red-orange outline. */
+html.lcp-color-lichess.lcp-scheme-dark:not(.lcp-schematic-pieces)
+  .lcp-piece--black:not(.lcp-piece--surplus)
+  .lcp-piece__glyph {
+  filter: drop-shadow(0 0 0.75px var(--c-font-dim, #949494))
+    drop-shadow(0 0 0.45px var(--c-font-dim, #949494));
+}
+
+html.lcp-color-lichess.lcp-scheme-light:not(.lcp-schematic-pieces)
+  .lcp-piece--white:not(.lcp-piece--surplus)
+  .lcp-piece__glyph {
+  filter: drop-shadow(0 0 0.75px var(--c-font-clear, #333333))
+    drop-shadow(0 0 0.45px var(--c-font-clear, #333333));
 }
 
 /* Hover details: captured square on the board, capturing piece (board or
@@ -208,6 +237,22 @@ html.lcp-auto-width .round__app.lcp-host-round > .lcp-panel {
 .lcp-panel[hidden],
 .lcp-preview[hidden] {
   display: none !important;
+}
+
+/* When captures live only under player names, keep a compact trigger button
+   (and the full-panel header with its settings button) reachable. */
+.lcp-panel.lcp-panel--compact.lcp-panel--trigger-only .lcp-compact-card {
+  display: none;
+}
+
+.lcp-panel.lcp-panel--compact.lcp-panel--trigger-only {
+  width: fit-content;
+  min-width: 0;
+}
+
+.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-rows,
+.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-legend {
+  display: none;
 }
 
 /* Icon buttons (expand / collapse) ---------------------------------------- */
@@ -608,6 +653,35 @@ html:not(.lcp-classic-pieces) .lcp-piece__glyph {
   background-image: var(--lcp-icon);
 }
 
+/* Schematic two-tone icons (theme-aware colours, optional setting). */
+html.lcp-schematic-pieces .lcp-piece__glyph {
+  color: transparent !important;
+  font-size: 0 !important;
+  text-shadow: none !important;
+  background-image: none !important;
+}
+
+.lcp-piece__schematic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.lcp-piece--black .lcp-piece__schematic {
+  fill: var(--lcp-schematic-dark);
+  stroke: var(--lcp-schematic-light);
+}
+
+.lcp-piece--white .lcp-piece__schematic {
+  fill: var(--lcp-schematic-light);
+  stroke: var(--lcp-schematic-dark);
+}
+
 /* Surplus / unmatched pieces: thick piece-shaped outline + tint, coloured by
    whether the player or the opponent holds the material advantage. */
 .lcp-piece--surplus {
@@ -646,8 +720,8 @@ html.lcp-classic-pieces .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus.lcp-p
 /* Tint overlay for the real Lichess SVG pieces: the icon is reused as a mask
    and filled with the gold/red-orange gradient so the natural piece colour
    gets a matching tint while keeping all of its shading. */
-html:not(.lcp-classic-pieces) .lcp-panel.lcp-has-surplus .lcp-piece--surplus::after,
-html:not(.lcp-classic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus::after {
+html:not(.lcp-classic-pieces):not(.lcp-schematic-pieces) .lcp-panel.lcp-has-surplus .lcp-piece--surplus::after,
+html:not(.lcp-classic-pieces):not(.lcp-schematic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -724,6 +798,34 @@ html:not(.lcp-classic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus
   height: auto !important;
 }
 
+/* Keep Lichess's rating and rating-diff (the +9 / -7 after the rating) on
+   the first line; our tray is always the last block of the player row. */
+.lcp-has-nick-tray > *:not(.lcp-nick-tray) {
+  order: 0;
+}
+
+.lcp-has-nick-tray > .lcp-nick-tray {
+  order: 20;
+}
+
+.ruser.lcp-has-nick-tray > a {
+  min-width: 0;
+}
+
+.ruser.lcp-has-nick-tray > rating,
+.ruser.lcp-has-nick-tray > good,
+.ruser.lcp-has-nick-tray > bad {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.game__meta__players .player.lcp-has-nick-tray,
+.analyse__players .player.lcp-has-nick-tray {
+  flex-wrap: wrap !important;
+  align-items: center;
+  height: auto !important;
+}
+
 .lcp-nick-tray {
   --lcp-accent: #ffc247;
   --lcp-tint: linear-gradient(135deg, #ffe08a 0%, #ffb000 100%);
@@ -745,6 +847,12 @@ html:not(.lcp-classic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus
   padding-bottom: 2px;
 }
 
+.study__player.lcp-has-nick-tray,
+.relay-board-player.lcp-has-nick-tray {
+  align-content: center;
+  row-gap: 0;
+}
+
 .lcp-nick-tray {
   box-sizing: border-box;
   display: flex;
@@ -755,7 +863,7 @@ html:not(.lcp-classic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus
   gap: 1px 0;
   width: 100%;
   min-width: 0;
-  min-height: 20px;
+  min-height: 24px;
   padding: 0 2px;
   pointer-events: auto;
 }
@@ -769,9 +877,14 @@ html:not(.lcp-classic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus
   padding-left: 6px;
 }
 
+.game__meta__players .player > .lcp-nick-tray,
+.analyse__players .player > .lcp-nick-tray {
+  padding-left: 1.35em;
+}
+
 .lcp-nick-tray .lcp-piece {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   margin-left: -9px;
 }
 
@@ -780,7 +893,7 @@ html:not(.lcp-classic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus
 }
 
 .lcp-nick-tray .lcp-piece--stacked {
-  margin-left: -11px;
+  margin-left: -13px;
 }
 
 .lcp-nick-tray .lcp-piece--group-start {
@@ -792,12 +905,12 @@ html:not(.lcp-classic-pieces) .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus
 }
 
 html.lcp-classic-pieces .lcp-nick-tray .lcp-piece__glyph {
-  font-size: 18px;
+  font-size: 21px;
 }
 
 .lcp-nick-tray .lcp-piece__dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 .lcp-nick-score {

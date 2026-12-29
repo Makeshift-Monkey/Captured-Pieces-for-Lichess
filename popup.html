@@ -316,8 +316,12 @@
           </span>
           <select class="settings-select" data-setting="capturePosition" aria-label="Position" data-i18n-attr="aria-label:capturePosition">
             <option value="right" data-i18n="positionRight">Right only</option>
-            <option value="names" data-i18n="positionNames">Under names only</option>
-            <option value="both" data-i18n="positionBoth">Both</option>
+            <option value="names" data-i18n="positionNames">Right names only</option>
+            <option value="both" data-i18n="positionBoth">Right + right names</option>
+            <option value="left" data-i18n="positionLeft">Left names only</option>
+            <option value="rightLeft" data-i18n="positionRightLeft">Right + left names</option>
+            <option value="namesLeft" data-i18n="positionNamesLeft">Names left + right</option>
+            <option value="all" data-i18n="positionAll">Everywhere</option>
           </select>
         </label>
 
@@ -356,6 +360,17 @@
 
         <label class="setting">
           <span class="setting-copy">
+            <span class="setting-title" data-i18n="schematicPieces">Schematic piece icons</span>
+            <span class="setting-desc" data-i18n="schematicPiecesDesc">Two-tone theme-coloured outline icons</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="schematicPieces" aria-label="Schematic piece icons" data-i18n-attr="aria-label:schematicPieces" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
             <span class="setting-title" data-i18n="showScores">Row score badges</span>
           </span>
           <span class="switch">
@@ -382,6 +397,7 @@
     </div>
 
     <script src="src/i18n.js"></script>
+    <script src="src/schematic.js"></script>
     <script src="src/settings.js"></script>
     <script src="src/popup.js"></script>
   </body>
