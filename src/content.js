@@ -80,6 +80,15 @@
         ['classic', 'schemeClassic'],
         ['lichess', 'schemeLichess']
       ]
+    },
+    {
+      key: 'nickScoreStyle',
+      labelKey: 'sNickScore',
+      options: [
+        ['none', 'nickScoreNone'],
+        ['minimal', 'nickScoreMinimal'],
+        ['colored', 'nickScoreColored']
+      ]
     }
   ]);
   const OUTLINE_FILTERS = `
@@ -152,6 +161,13 @@
       glyph.classList.remove('lcp-piece__glyph--schematic');
       glyph.textContent = GLYPHS[role] || '';
     }
+  }
+
+  function currentDimOpacity() {
+    if (Settings && typeof Settings.dimOpacity === 'function') {
+      return Settings.dimOpacity(settings.dimStrength);
+    }
+    return 0.04 + (Math.max(0, Math.min(100, Number(settings.dimStrength) || 0)) / 100) * 0.96;
   }
 
   function asSan(raw) {
@@ -847,6 +863,68 @@
     Settings.save(settings).catch(() => {});
   }
 
+  function applyDimStyles(el) {
+    if (!el) return;
+    el.classList.toggle('lcp-dim-matched', !!settings.dimMatched);
+    el.style.setProperty('--lcp-dim-opacity', String(currentDimOpacity()));
+  }
+
+  function syncDimControl() {
+    if (!binding || !binding.panel || !binding.panel._lcp) return;
+    const settingsPanel = binding.panel._lcp.settings;
+    if (!settingsPanel) return;
+    const dimControl = settingsPanel.querySelector('[data-role="dim-control"]');
+    if (!dimControl) return;
+    dimControl.classList.toggle('is-on', !!settings.dimMatched);
+    const checkbox = dimControl.querySelector('input[type="checkbox"]');
+    if (checkbox) checkbox.checked = !!settings.dimMatched;
+    const fill = dimControl.querySelector('.lcp-inline-dim-fill');
+    if (fill) fill.style.width = settings.dimStrength + '%';
+    const range = dimControl.querySelector('input[type="range"]');
+    if (range) {
+      range.value = String(settings.dimStrength);
+      range.setAttribute('aria-valuetext', settings.dimStrength + '%');
+    }
+  }
+
+  function refreshDimVisuals() {
+    if (!binding) return;
+    if (binding.panel) applyDimStyles(binding.panel);
+    const items = (binding.nickState && binding.nickState.items) || [];
+    for (const item of items) {
+      if (item.tray) applyDimStyles(item.tray);
+    }
+    syncDimControl();
+  }
+
+  function applyDimStrength(value) {
+    settings = Settings.normalize(Object.assign({}, settings, { dimStrength: value }));
+    refreshDimVisuals();
+    Settings.save(settings).catch(() => {});
+  }
+
+  function applyDimMatched(value) {
+    settings = Settings.normalize(Object.assign({}, settings, { dimMatched: !!value }));
+    refreshDimVisuals();
+    Settings.save(settings).catch(() => {});
+  }
+
+  function togglePanelSettings(panel) {
+    if (!panel || !panel._lcp) return;
+    const refs = panel._lcp;
+    if (!refs.settings) return;
+    const open = refs.settings.hidden;
+    refs.settings.hidden = !open;
+    panel.classList.toggle('lcp-settings-open', open);
+    const label = open ? t('buttonHideSettings') : t('buttonShowSettings');
+    if (refs.settingsBtn) {
+      refs.settingsBtn.classList.toggle('is-open', open);
+      refs.settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      refs.settingsBtn.title = label;
+      refs.settingsBtn.setAttribute('aria-label', label);
+    }
+  }
+
   function buildInlineDimControl() {
     const wrap = makeElement('div', 'lcp-inline-setting lcp-inline-setting--dim');
     wrap.dataset.role = 'dim-control';
@@ -864,7 +942,7 @@
     range.dataset.lcpSetting = 'dimStrength';
     range.setAttribute('aria-label', t('dimMatchedDesc'));
     range.addEventListener('input', () => {
-      applySetting('dimStrength', Number(range.value));
+      applyDimStrength(Number(range.value));
     });
     slider.append(fill, range);
     textWrap.append(slider, text);
@@ -873,14 +951,14 @@
     checkbox.type = 'checkbox';
     checkbox.dataset.lcpSetting = 'dimMatched';
     checkbox.setAttribute('aria-label', t('sDimMatched'));
-    checkbox.addEventListener('change', () => applySetting('dimMatched', checkbox.checked));
+    checkbox.addEventListener('change', () => applyDimMatched(checkbox.checked));
 
     textWrap.addEventListener('click', (event) => {
       if (event.target === range) return;
       if (settings.dimMatched) return;
       event.preventDefault();
       checkbox.checked = !checkbox.checked;
-      applySetting('dimMatched', checkbox.checked);
+      applyDimMatched(checkbox.checked);
     });
 
     wrap.append(textWrap, checkbox);
@@ -913,9 +991,7 @@
     const grid = makeElement('div', 'lcp-settings-grid');
     for (const item of INLINE_SETTINGS) {
       if (item.key === 'dimMatched') {
-        const control = buildInlineDimControl();
-        control.style.gridColumn = '1 / -1';
-        grid.append(control);
+        grid.append(buildInlineDimControl());
         continue;
       }
       const label = makeElement('label', 'lcp-inline-setting');
@@ -996,15 +1072,7 @@
       t('buttonShowSettings'),
       ICON_GEAR,
       false,
-      () => {
-        const open = settingsPanel.hidden;
-        settingsPanel.hidden = !open;
-        settingsBtn.classList.toggle('is-open', open);
-        settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        const label = open ? t('buttonHideSettings') : t('buttonShowSettings');
-        settingsBtn.title = label;
-        settingsBtn.setAttribute('aria-label', label);
-      }
+      () => togglePanelSettings(panel)
     );
     const collapse = makeIconButton(
       'lcp-collapse-btn',
@@ -1054,6 +1122,7 @@
 
   function buildCompactContents(panel) {
     const refs = {};
+    const row = makeElement('div', 'lcp-compact-row');
     const card = makeElement('div', 'lcp-compact-card');
     const main = makeElement('div', 'lcp-compact-main');
     main.append(createRow('white', false, refs), createRow('black', false, refs));
@@ -1064,31 +1133,31 @@
     compactScore.dataset.role = 'compact-score';
     compactScore.dataset.side = 'white';
     refs.white.row.append(compactScore);
+    const settingsPanel = buildInlineSettings();
+    const settingsBtn = makeIconButton(
+      'lcp-settings-btn',
+      t('buttonShowSettings'),
+      ICON_GEAR,
+      false,
+      () => togglePanelSettings(panel)
+    );
     const expand = makeIconButton(
       'lcp-expand-btn',
       t('buttonExpand'),
       ICON_CHEVRON_DOWN,
       false,
-      () => {
-        const triggerOnly = !!(
-          binding &&
-          binding.panel &&
-          binding.panel.classList.contains('lcp-panel--trigger-only')
-        );
-        toggleCompactMode();
-        if (triggerOnly && binding && binding.panel) {
-          const gear = binding.panel.querySelector('.lcp-settings-btn');
-          if (gear) gear.click();
-        }
-      }
+      () => toggleCompactMode()
     );
-    sideRail.append(expand);
+    sideRail.append(settingsBtn, expand);
+    row.append(card, sideRail);
     refs.compactScore = compactScore;
     refs.compactCard = card;
     refs.compactSide = sideRail;
     refs.expandBtn = expand;
+    refs.settingsBtn = settingsBtn;
+    refs.settings = settingsPanel;
 
-    panel.append(card, sideRail);
+    panel.append(row, settingsPanel);
     panel._lcp = refs;
   }
 
@@ -1136,6 +1205,7 @@
       const classes = 'lcp-piece lcp-piece--' + piece.color + ' lcp-piece--' + piece.role;
       const pieceEl = makeElement('span', classes);
       if (isSurplus) pieceEl.classList.add('lcp-piece--surplus');
+      if (!piece.surplus) pieceEl.classList.add('lcp-piece--matched');
       if (piece.latest) pieceEl.classList.add('lcp-piece--latest');
       if (piece.lastMove) pieceEl.classList.add('lcp-piece--last-move');
       if (chesscom) {
@@ -1225,7 +1295,6 @@
     if (!refs) return;
 
     const advantage = Logic.advantageFor(result, playerColor);
-    const dimOpacity = Math.max(0.12, 1 - (settings.dimStrength / 100) * 0.85);
 
     panel.setAttribute('aria-label', t('panelTitle'));
     panel.dataset.diff = String(result.diff);
@@ -1235,7 +1304,7 @@
     panel.dataset.badge = advantage.badge;
     panel.dataset.colorScheme = settings.colorScheme;
     panel.dataset.autoWidth = settings.autoWidth ? 'true' : 'false';
-    panel.style.setProperty('--lcp-dim-opacity', String(dimOpacity));
+    panel.style.setProperty('--lcp-dim-opacity', String(currentDimOpacity()));
     panel.classList.toggle('lcp-has-captures', result.hasCaptures);
     panel.classList.toggle('lcp-has-surplus', !!(settings.highlightSurplus && result.hasSurplus));
     panel.classList.toggle('lcp-has-latest', !!display.hasLatest);
@@ -1270,37 +1339,6 @@
     refs.white.row.classList.toggle('lcp-row--trailing', blackLeads);
     refs.black.row.classList.toggle('lcp-row--trailing', whiteLeads);
 
-    if (compact) {
-      const relation = advantage.relation;
-      const scoreSide = result.leader === 'black' ? 'black' : 'white';
-      const scoreRow = refs[scoreSide].row;
-      if (refs.compactScore.parentNode !== scoreRow) scoreRow.append(refs.compactScore);
-      refs.compactScore.dataset.side = scoreSide;
-      refs.compactScore.textContent = advantage.badge;
-      refs.compactScore.dataset.advantage = relation;
-      const scoreTitle =
-        relation === 'player'
-          ? t('badgePlayerLead', { n: advantage.advantage })
-          : relation === 'enemy'
-            ? t('badgeEnemyLead', { n: advantage.advantage })
-            : t('statusEven');
-      refs.compactScore.title = scoreTitle;
-      refs.compactScore.setAttribute('aria-label', scoreTitle);
-      if (refs.expandBtn) {
-        refs.expandBtn.title = t('buttonExpand');
-        refs.expandBtn.setAttribute('aria-label', t('buttonExpand'));
-      }
-      if (annotatedPly != null && binding && binding.annotatedPly === annotatedPly) {
-        restoreAnnotatedHighlight();
-      } else {
-        hideCaptureTip();
-      }
-      return;
-    }
-
-    if (refs.white.labelText) refs.white.labelText.textContent = t('whiteCaptured');
-    if (refs.black.labelText) refs.black.labelText.textContent = t('blackCaptured');
-
     if (refs.settings) {
       refs.settings.querySelectorAll('[data-lcp-setting]').forEach((control) => {
         const key = control.dataset.lcpSetting;
@@ -1320,6 +1358,10 @@
       }
     }
 
+    if (refs.expandBtn) {
+      refs.expandBtn.title = t('buttonExpand');
+      refs.expandBtn.setAttribute('aria-label', t('buttonExpand'));
+    }
     if (refs.collapseBtn) {
       refs.collapseBtn.title = t('buttonCollapse');
       refs.collapseBtn.setAttribute('aria-label', t('buttonCollapse'));
@@ -1330,6 +1372,33 @@
       refs.settingsBtn.title = label;
       refs.settingsBtn.setAttribute('aria-label', label);
     }
+
+    if (compact) {
+      const relation = advantage.relation;
+      const scoreSide = result.leader === 'black' ? 'black' : 'white';
+      const scoreRow = refs[scoreSide].row;
+      if (refs.compactScore.parentNode !== scoreRow) scoreRow.append(refs.compactScore);
+      refs.compactScore.dataset.side = scoreSide;
+      refs.compactScore.textContent = advantage.badge;
+      refs.compactScore.dataset.advantage = relation;
+      const scoreTitle =
+        relation === 'player'
+          ? t('badgePlayerLead', { n: advantage.advantage })
+          : relation === 'enemy'
+            ? t('badgeEnemyLead', { n: advantage.advantage })
+            : t('statusEven');
+      refs.compactScore.title = scoreTitle;
+      refs.compactScore.setAttribute('aria-label', scoreTitle);
+      if (annotatedPly != null && binding && binding.annotatedPly === annotatedPly) {
+        restoreAnnotatedHighlight();
+      } else {
+        hideCaptureTip();
+      }
+      return;
+    }
+
+    if (refs.white.labelText) refs.white.labelText.textContent = t('whiteCaptured');
+    if (refs.black.labelText) refs.black.labelText.textContent = t('blackCaptured');
 
     refs.status.textContent = localizeLead(result);
     refs.status.dataset.leader = result.leader || 'even';
@@ -1499,12 +1568,6 @@
       target.panel.hidden = false;
       const triggerOnly = !flags.rightTray && targets.length > 0;
       target.panel.classList.toggle('lcp-panel--trigger-only', triggerOnly);
-      const targetRefs = target.panel._lcp;
-      if (targetRefs && targetRefs.expandBtn) {
-        const label = t(triggerOnly ? 'buttonShowSettings' : 'buttonExpand');
-        targetRefs.expandBtn.title = label;
-        targetRefs.expandBtn.setAttribute('aria-label', label);
-      }
     }
     const lang = I18n ? I18n.getLanguage() : 'en';
     const targetKeys = targets.map((item) => item.region + ':' + item.side).join('|');
@@ -1516,8 +1579,7 @@
       settings.newestOnRight,
       settings.alignLeft,
       settings.showScores,
-      settings.dimMatched,
-      settings.dimStrength,
+      settings.nickScoreStyle,
       settings.compactMode,
       playerColor,
       lang,
@@ -1541,7 +1603,6 @@
       pieceOrder: settings.pieceOrder
     };
     const advantage = Logic.advantageFor(result, playerColor);
-    const dimOpacity = Math.max(0.12, 1 - (settings.dimStrength / 100) * 0.85);
     for (const info of targets) {
       const pieces = display.rows[info.side] || [];
       if (!pieces.length) continue;
@@ -1552,14 +1613,21 @@
       tray.dataset.advantage = advantage.relation;
       tray.classList.toggle('lcp-has-surplus', !!(settings.highlightSurplus && result.hasSurplus));
       tray.classList.toggle('lcp-dim-matched', !!settings.dimMatched);
-      tray.style.setProperty('--lcp-dim-opacity', String(dimOpacity));
+      tray.style.setProperty('--lcp-dim-opacity', String(currentDimOpacity()));
       tray.setAttribute('role', 'list');
       tray.setAttribute('aria-label', t(info.side === 'white' ? 'whiteCaptured' : 'blackCaptured'));
       tray.append(buildPiecesFragment(info.side, pieces, null, options));
-      if (result && settings.showScores) {
+      if (result && settings.nickScoreStyle !== 'none') {
         const diff = info.side === 'white' ? result.diff : -result.diff;
         if (diff > 0) {
-          tray.append(makeElement('span', 'lcp-nick-score', '+' + diff));
+          const score = makeElement(
+            'span',
+            'lcp-nick-score' +
+              (settings.nickScoreStyle === 'colored' ? ' lcp-nick-score--colored' : ''),
+            '+' + diff
+          );
+          score.dataset.style = settings.nickScoreStyle;
+          tray.append(score);
         }
       }
       tray.addEventListener('mouseover', handlePanelHover);
@@ -1600,9 +1668,8 @@
       settings.autoWidth,
       settings.colorScheme,
       settings.highlightSurplus,
-      settings.dimMatched,
-      settings.dimStrength,
       settings.showScores,
+      settings.nickScoreStyle,
       settings.showLegend,
       settings.useLichessPieces,
       settings.schematicPieces,
@@ -2002,7 +2069,10 @@
       return;
     }
     if (!running) start();
-    else if (binding) scheduleRender();
+    else {
+      refreshDimVisuals();
+      if (binding) scheduleRender();
+    }
     scheduleReconcile();
   }
 

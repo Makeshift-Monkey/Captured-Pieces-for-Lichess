@@ -22,8 +22,8 @@ It shows **every** captured piece for both sides, with the rows following the bo
 It works even when Lichess's own “Material difference” preference is turned off.
 
 <p>
-  <img src="docs/screenshots/compact-example.png" width="380" alt="Compact two-line tray with gold outline and red dot">
-  <img src="docs/screenshots/enemy-leads.png" width="380" alt="Compact tray when the opponent leads: red-orange outline and badge">
+  <img src="docs/screenshots/lichess-dark.png" width="380" alt="Default Match Lichess compact tray in dark theme">
+  <img src="docs/screenshots/compact-example.png" width="380" alt="Classic compact two-line tray with gold outline and red dot">
 </p>
 
 ## What the search found first
@@ -48,7 +48,7 @@ I checked the official site and the main existing enhancement options before bui
   - Exactly **two slim rows** inside a bordered card and nothing else: the row of the player at the top of the board is on top, so if you play Black the White row is on top and if you play White the Black row is on top (can be turned off to lock the White row on top). Each row shows the pieces captured by that side.
   - **No header, no row labels, no legend.** The card is about **73px** tall at Lichess's desktop side-column width.
   - The **score badge** (`+3` or `=`) sits at the right edge of the **leading side's row**, colored by who leads relative to you.
-  - The **unfold chevron button** sits **outside the card border** on the right, so it does not steal the score badge's row slot or add height beyond the two rows.
+  - The **settings gear** and **unfold chevron** sit stacked in the slim rail **outside the card border** on the right, so they do not steal the score badge's row slot or add height beyond the two rows. The gear opens/closes the inline settings drawer; the chevron only unfolds to the full panel (and folds back).
   - **Auto-width** (on by default, optional) shrinks the tray to the width of the **thickest captured line** and aligns it to the left of the column. Turn it off to stretch to the full column width as before.
   - **Row alignment** is independent of capture order: captured pieces align left by default (natural when new captures append on the right), and can be switched to right alignment in the popup or inline settings.
 - **Full mode**:
@@ -59,19 +59,20 @@ I checked the official site and the main existing enhancement options before bui
   - **Match Lichess** (default): light/dark flat styling that follows the page's current Lichess theme. In dark mode the black-piece row uses Lichess's muted light grey and the white-piece row uses the game-info card background; in light mode both rows use restrained Lichess greys. The compact area has no enclosing outline — only a vertical divider between the rows and the unfold button, spaced evenly between them and coloured like the unfold button. The divider is vertically inset to run from where the top row's rounded corner becomes straight down to where the bottom row's straight edge begins rounding. Golden outline glows around the tray and rows are disabled; the material-lead badge and piece outlines keep their gold/red-orange meaning.
   - **Classic**: the original dark tray with gold/red-orange accents.
 - **More layout options**:
-  - **Position**: show the tray on the right only, under right-side player names, under the left game-info player names, or in any combination of those places (including everywhere, or only one side to keep the move list compact).
+  - **Position**: show the tray on the right only, under right-side player names, under the left game-info player names, or in any combination of those places (including everywhere, or only one side to keep the move list compact). When the right-side tray is disabled and captures live only under names, only the settings gear remains instead of the unfold button.
+  - **Score badge under names**: independent of the row score badges, choose **Hidden**, **Minimalist** or **Gold / red** for the nickname score badge.
   - **Compact row colour dots**: none, inside the row's top-left corner, or Lichess-style just left of the row.
-  - **Dim matched captures**: when enabled, the label itself becomes a draggable fill slider that controls how translucent matched pieces become.
+  - **Dim matched captures**: when enabled, the half-row label itself becomes a draggable visibility slider for matched pieces. The slider is inverted: the minimum (left) is almost invisible and the maximum (right) is fully visible. Matched pieces dim even when there is no material lead; surplus pieces and the overall last capture stay fully visible. Dragging updates in place without rebuilding the pieces.
   - **Piece order**: chronological, or Chess.com-style grouping by type (pawns, bishops, knights, rooks, queens) with identical pieces tightly stacked.
-  - **Schematic piece icons**: optional two-tone outline/fill icons based on Lichess's mono shapes, coloured with the active Lichess theme palette. Non-surplus pieces in the Lichess theme also get a subtle theme-coloured contrast outline so dark/light pieces never fade into the background.
+  - **Schematic piece icons**: optional line-art figurines matching the shapes Lichess uses in its move history, including a matching outline pawn. Coloured with the active Lichess theme palette (dark and light themes supported).
   - **Interface language** follows the Lichess language setting automatically (20 major Lichess languages; unsupported languages fall back to English).
 - The chosen mode, alignment and color scheme are saved and synced across tabs; expanding/collapsing on the page also updates the open popup.
 
 <p>
-  <img src="docs/screenshots/compact-example.png" width="190" alt="Compact tray: leading-row score badge inside the card and unfold chevron outside">
-  <img src="docs/screenshots/full-example.png" width="190" alt="Full mode: header, settings gear, labels, legend and collapse button">
-  <img src="docs/screenshots/lichess-dark.png" width="150" alt="Match Lichess color scheme in dark theme">
-  <img src="docs/screenshots/lichess-light.png" width="150" alt="Match Lichess color scheme in light theme">
+  <img src="docs/screenshots/lichess-dark.png" width="190" alt="Default Match Lichess color scheme in dark theme">
+  <img src="docs/screenshots/lichess-full.png" width="190" alt="Default Match Lichess full panel">
+  <img src="docs/screenshots/compact-example.png" width="190" alt="Classic compact tray with gold outline and red dot">
+  <img src="docs/screenshots/full-example.png" width="190" alt="Classic full-mode panel: header, settings gear, labels, legend and collapse button">
 </p>
 
 ### Hover details for a captured piece
@@ -147,22 +148,43 @@ I checked the official site and the main existing enhancement options before bui
 
 ## Screenshots
 
+<p>
+  <img src="docs/screenshots/game-focus.png" width="540" alt="Default Match Lichess color scheme on the dark Lichess theme">
+  <img src="docs/screenshots/game-classic.png" width="540" alt="Classic color scheme on the same finished game">
+</p>
+
 <table>
   <tr>
-    <td><img src="docs/screenshots/game.png" alt="Compact tray at the top of the analysis column on a finished game"><br><sub>Compact mode leaves the move list almost all of its height.</sub></td>
-    <td><img src="docs/screenshots/game-full.png" alt="Expanded tray on the same finished game"><br><sub>Full mode adds labels, legend and a collapse button.</sub></td>
+    <td><img src="docs/screenshots/game.png" alt="Compact tray on a finished game in the dark Lichess theme"><br><sub>Default Match Lichess scheme on the dark Lichess theme: compact tray above the move list.</sub></td>
+    <td><img src="docs/screenshots/game-classic.png" alt="Classic color scheme on the same finished game"><br><sub>Classic color scheme on the same game: colorful dark tray with gold/red accents.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/popup.png" alt="Extension popup with compact preview and settings" width="320"><br><sub>Popup: compact preview, settings and reset.</sub></td>
+    <td><img src="docs/screenshots/game-full.png" alt="Expanded tray on the same finished game"><br><sub>Full mode adds labels, legend, settings gear and a collapse button.</sub></td>
+    <td><img src="docs/screenshots/game-schematic.png" alt="Schematic line-art figurines in the tray"><br><sub>Schematic piece icons matching the Lichess move-history figurines.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/nicknames.png" alt="Captured pieces under player nicknames with colored score badge"><br><sub>Captures under player names with the optional gold/red score badge.</sub></td>
+    <td><img src="docs/screenshots/mobile.png" alt="Compact tray above the board in a narrow/mobile layout" width="300"><br><sub>Narrow/mobile portrait layout (dark theme).</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/popup.png" alt="Extension popup with compact preview and settings" width="320"><br><sub>Popup: compact preview, all settings and reset.</sub></td>
     <td><img src="docs/screenshots/popup-full.png" alt="Extension popup with full preview" width="320"><br><sub>Turning compact mode off previews the full tray.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/tv.png" alt="Compact tray on Lichess TV"><br><sub>Live TV: two rows replace the native material area.</sub></td>
-    <td><img src="docs/screenshots/puzzle-panel.png" alt="Compact tray on a Lichess puzzle"><br><sub>Puzzle: captures already missing from the puzzle position are shown too.</sub></td>
+    <td><img src="docs/screenshots/tv.png" alt="Compact tray on Lichess TV in dark theme"><br><sub>Live TV: two rows replace the native material area.</sub></td>
+    <td><img src="docs/screenshots/puzzle.png" alt="Compact tray on a Lichess puzzle in dark theme"><br><sub>Puzzle: captures already missing from the puzzle position are shown too.</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/mobile.png" alt="Compact tray above the board in a narrow/mobile layout" width="300"><br><sub>Narrow/mobile portrait layout.</sub></td>
-    <td><img src="docs/screenshots/enemy-leads.png" alt="Red-orange outline and badge when the opponent leads"><br><sub>Opponent leads: red-orange outlines, tint and badge.</sub></td>
+    <td><img src="docs/screenshots/compact-example.png" alt="Classic compact tray, you lead"><br><sub>Classic compact scheme when you lead (gold outline and badge).</sub></td>
+    <td><img src="docs/screenshots/enemy-leads.png" alt="Classic compact tray, opponent leads"><br><sub>Classic compact scheme when the opponent leads (red-orange).</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/lichess-dark.png" alt="Match Lichess color scheme in dark theme"><br><sub>Match Lichess compact tray — dark theme.</sub></td>
+    <td><img src="docs/screenshots/lichess-light.png" alt="Match Lichess color scheme in light theme"><br><sub>Match Lichess compact tray — light theme.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/full-example.png" alt="Classic full panel"><br><sub>Classic full panel with labels, legend and settings gear.</sub></td>
+    <td><img src="docs/screenshots/lichess-full.png" alt="Match Lichess full panel"><br><sub>Match Lichess full panel.</sub></td>
   </tr>
 </table>
 
@@ -172,7 +194,7 @@ The extension is Manifest V3 and needs Chromium 111 or newer. Store listings are
 
 - **Microsoft Edge Add-ons:** free listing, pending certification. Link will be added here once approved.
 - **Google Chrome Web Store:** one-time registration required; Edge Add-ons listings cannot be installed in Chrome. Until the Chrome listing is live, use the GitHub release ZIP with “Load unpacked” below (or Edge, which can also install from the Chrome Web Store once that listing exists).
-- **GitHub Releases:** download `captured-pieces-for-lichess-v1.2.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
+- **GitHub Releases:** download `captured-pieces-for-lichess-v1.3.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
 
 ### Microsoft Edge (store)
 
@@ -180,7 +202,7 @@ Once the Edge Add-ons listing is live, open its page in Microsoft Edge and click
 
 ### Microsoft Edge (developer / unpacked)
 
-1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.2.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
+1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.3.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
 2. Open **`edge://extensions`** in Edge.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json` (for this workspace: `L:\projects\web\lichess`).
@@ -205,9 +227,8 @@ Once the Chrome Web Store listing is live, open its page in Chrome and click **A
 
 ## Using the tray and popup
 
-- Click the **outside chevron** to the right of the compact tray to unfold the full panel.
-- In the full header, click the **gear button** to unfold/collapse the inline settings drawer.
-- Click the **chevron** in the full header to collapse back to two rows.
+- Click the **gear** next to the unfold chevron (in compact mode) or in the full header to open/close the inline settings drawer. The chevron only unfolds/folds the panel. When the right-side tray is disabled and captures live under player names, only the gear remains.
+- Click the **chevron** to unfold the full panel / collapse back to two rows.
 - Click the toolbar icon to open the popup; every toggle applies immediately to open Lichess tabs.
 
 | Setting | Default | What it does |
@@ -218,10 +239,13 @@ Once the Chrome Web Store listing is live, open its page in Chrome and click **A
 | **Newest capture on the right** | On | Oldest → newest, left → right. Off: newest → oldest, left → right. |
 | **Align captured pieces left** | On | Left-aligns the captured strips inside their rows independently of capture order; off right-aligns them. |
 | **Auto-width panel** | On | Shrinks the tray to the widest captured line, aligned left of the column. Off stretches to the full column width. |
-| **Color scheme** | Classic | **Classic** keeps the original dark/gold look. **Match Lichess** follows the page's light/dark theme with flat Lichess greys and no golden row/panel outlines. |
+| **Color scheme** | Match Lichess | **Match Lichess** follows the page's dark/light theme with flat Lichess greys and no golden row/panel outlines. **Classic** keeps the original colorful dark/gold look. |
 | **Highlight material lead** | On | Piece-shaped outline + tint on unmatched pieces, colored gold when you lead and red-orange when the opponent leads. Off leaves all captured pieces visible with the same counts and keeps the red last-capture dot. |
-| **Dim matched captures** | Off | Dims non-surplus, non-last-capture pieces when a material lead exists so the outlined pieces stand out more. The overall last capture is never dimmed. |
+| **Dim matched captures** | Off | When enabled, the half-row slider controls matched-piece visibility: minimum (left) is almost invisible, maximum (right) is fully visible. Works with or without a material lead; surplus pieces and the overall last capture are never dimmed. Dragging updates in place without rebuilding the tray. |
+| **Score badge under names** | Minimalist | Independent nickname-tray score badge: **Hidden**, **Minimalist** (subtle grey) or **Gold / red** (colored by who leads relative to you). Independent of the row score badges. |
+| **Compact row color dots** | None | Compact-mode player-colour dot: none, inside the row, or left of the row. |
 | **Match my Lichess piece set** | On | Uses the same SVG pieces as the board through Lichess's `---white-*` / `---black-*` CSS variables. Off uses Unicode pieces. |
+| **Schematic piece icons** | Off | Line-art figurines matching Lichess's move-history figurines (plus outline pawn), colored by the active Lichess theme. |
 | **Row score badges** | On | Full mode only: shows the colored `+N` badge on the leading row. The header pill and compact row badge are always shown. |
 | **Show legend** | On | Full mode only: shows the outline and red-dot explanations under the rows. |
 
@@ -297,17 +321,19 @@ Requirements: Node.js 20+ (developed on Node 24) and npm on Windows.
 
 ```powershell
 npm install          # only needed for tests/tooling (runtime has no dependencies)
-npm test             # 41 unit tests for capture math, SAN replay, hover details, rows, advantage perspective, settings
-npm run test:e2e     # real extension in Edge + deterministic fixture + real lichess.org smoke tests
-npm run pack         # builds dist/captured-pieces-for-lichess-v1.2.0.zip
+npm test             # 47 unit tests for capture math, SAN replay, rows, advantage perspective, schematic icons, settings
+npm run test:e2e     # real extension in Edge + deterministic fixture + real lichess.org smoke tests + high-DPI screenshots
+npm run pack         # builds dist/captured-pieces-for-lichess-v1.3.0.zip
 node scripts/render-icons.mjs   # regenerates icons/*.png from icons/icon.svg
 node scripts/make-assets.mjs    # regenerates store/*.png and docs/hero.png from screenshots/icons
 ```
 
 - `npm test` uses Node's built-in test runner (`tests/logic.test.js`, `tests/settings.test.js`).
 - `npm run test:e2e` launches a **visible Microsoft Edge window** (Lichess's bot protection blocks headless automation). It finds the extension ID through `edge://extensions-internals`, verifies the compact and full popup previews both fit within 600px, serves a deterministic Lichess-shaped fixture at a `https://lichess.org/__lcp-fixture__` URL, and checks:
-  - compact mode contains exactly two rows inside the card plus the outside unfold button, with panel height equal to two rows + gap + frame and no header/labels/legend;
-  - the unfold button sits outside the card border, and the score badge sits on the leading row at its right edge;
+  - compact mode contains exactly two rows inside the card plus the outside gear + unfold rail, with panel height equal to two rows + gap + frame and no header/labels/legend;
+  - the gear opens/closes inline settings without unfolding, the dim control sits on half a grid row, the inverted dim slider reaches almost-invisible at minimum and updates in place without rebuilding piece nodes, and schematic icons use the Lichess figurine paths;
+  - name-only positions keep just the settings gear (no unfold button) and the nickname score badge switches between minimal and colored (gold/red) independently;
+  - the unfold/collapse buttons sit outside the card border, and the score badge sits on the leading row at its right edge;
   - auto-width shrinks/aligned-left to the widest line by default, can be switched to full width from the popup, and still fits 15 captured pieces plus its badge;
   - the full header's settings button unfolds the inline settings drawer and inline changes sync to the popup;
   - exact chronological rows and latest-dot placement across every ply, including en passant and promotion-then-capture;
@@ -320,9 +346,21 @@ node scripts/make-assets.mjs    # regenerates store/*.png and docs/hero.png from
   - clicking a captured piece toggles only the pinned annotation (show → hide → show) without disabling hover highlighting;
   - a 15-piece compact row fits on one line at the 341px column width (with its score badge and unfold button);
   - real-site checks on live TV, a 116-ply finished game with backward navigation, the daily puzzle and the empty analysis board, including real Lichess SVG piece icons and the tint overlay.
-- Screenshots are written to `tests/artifacts/`; the curated ones in `docs/screenshots/` are copied from there.
+- Screenshots are written to `tests/artifacts/` at 2× device scale (and panel close-ups are additionally zoomed for crisp docs/store images); real-site captures use the dark Lichess theme. Curated copies live in `docs/screenshots/`.
 - Set `LCP_E2E_BROWSER` to override the browser path. Edge is preferred for E2E because current official Chrome builds ignore the command-line `--load-extension` flag that Playwright uses.
 - Real-site E2E uses the public game `https://lichess.org/game/NquLeFCN/black`; if that game ever becomes unavailable, update `GAME_ID` in `tests/e2e.mjs`.
+
+### Release checklist (keep GitHub release + Pages in sync)
+
+Every release must update both the GitHub Release and the GitHub Pages site (`docs/`, served from `main` → `/docs`):
+
+1. Bump the version in `manifest.json`, `package.json`, `package-lock.json`, `store/listing.md`, README download/install strings and `docs/index.html` download label.
+2. Run `npm test` and `npm run test:e2e` (the E2E run regenerates `tests/artifacts/` screenshots at 2× in dark theme).
+3. Copy the curated high-DPI screenshots from `tests/artifacts/` into `docs/screenshots/` (both the default Match Lichess dark/light scheme and Classic).
+4. Run `node scripts/make-assets.mjs` to regenerate `docs/hero.png`, `docs/icon.png` and `store/*.png`.
+5. Run `node scripts/pack.mjs` to build `dist/captured-pieces-for-lichess-v<version>.zip`.
+6. Commit and push `main` (this updates GitHub Pages), create/push the version tag, then run `gh release create v<version> dist/captured-pieces-for-lichess-v<version>.zip --title ... --notes ...` (or `gh release upload` for an existing tag) so the latest release is not stale.
+7. Verify the Pages URL and `gh release list` show the new version.
 
 ### Project structure
 

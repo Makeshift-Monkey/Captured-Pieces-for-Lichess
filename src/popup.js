@@ -42,7 +42,7 @@
   let noteTimer = null;
 
   function dimOpacity() {
-    return Math.max(0.12, 1 - (Number(settings.dimStrength || 0) / 100) * 0.85);
+    return Settings.dimOpacity(settings.dimStrength);
   }
 
   function applyPreview() {

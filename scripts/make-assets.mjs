@@ -34,12 +34,19 @@ const img = {
   compact: dataUrl('docs/screenshots/compact-example.png'),
   enemy: dataUrl('docs/screenshots/enemy-leads.png'),
   full: dataUrl('docs/screenshots/full-example.png'),
+  lichessFull: dataUrl('docs/screenshots/lichess-full.png'),
   dark: dataUrl('docs/screenshots/lichess-dark.png'),
   light: dataUrl('docs/screenshots/lichess-light.png'),
   game: dataUrl('docs/screenshots/game.png'),
+  gameFocus: dataUrl('docs/screenshots/game-focus.png'),
   gameFull: dataUrl('docs/screenshots/game-full.png'),
   gamePanel: dataUrl('docs/screenshots/game-panel.png'),
   gamePanelFull: dataUrl('docs/screenshots/game-panel-full.png'),
+  gameClassic: dataUrl('docs/screenshots/game-classic.png'),
+  gameClassicPanel: dataUrl('docs/screenshots/game-classic-panel.png'),
+  gameSchematic: dataUrl('docs/screenshots/game-schematic.png'),
+  schematicPanel: dataUrl('docs/screenshots/schematic-panel.png'),
+  nicknames: dataUrl('docs/screenshots/nicknames.png'),
   puzzle: dataUrl('docs/screenshots/puzzle.png'),
   tv: dataUrl('docs/screenshots/tv.png'),
   mobile: dataUrl('docs/screenshots/mobile.png'),
@@ -159,29 +166,29 @@ const BRAND_ROW = `
 
 const FEATURES_CAPTURE = `
   <div class="features">
-    <div class="feat"><span class="swatch gold"></span><div><b>Every captured piece, in order</b><small>Oldest → newest for both sides, using your Lichess piece set.</small></div></div>
-    <div class="feat"><span class="swatch reddot"></span><div><b>Red dot marks the latest capture</b><small>See the game's most recent capture at a glance.</small></div></div>
-    <div class="feat"><span class="swatch orange"></span><div><b>Gold / red material lead</b><small>Piece-shaped outline and tint show who is ahead — from your side of the board.</small></div></div>
-    <div class="feat"><span class="swatch blue"></span><div><b>Compact two-line tray</b><small>About 73 px tall. Unfold to the full panel with labels and settings.</small></div></div>
+    <div class="feat"><span class="swatch gold"></span><div><b>Compact or full panel</b><small>Two slim rows by default; unfold for labels, legend and settings.</small></div></div>
+    <div class="feat"><span class="swatch blue"></span><div><b>Match Lichess and Classic</b><small>Dark/light Match Lichess default plus the colorful Classic scheme.</small></div></div>
+    <div class="feat"><span class="swatch gold"></span><div><b>Every capture, in order</b><small>Oldest → newest, red dot on the latest capture, gold/red lead outlines.</small></div></div>
+    <div class="feat"><span class="swatch reddot"></span><div><b>Schematic figurines &amp; nickname trays</b><small>Line-art icons plus optional nickname score badges.</small></div></div>
   </div>
 `;
 
 const FEATURES_POPUP = `
   <div class="features">
-    <div class="feat"><span class="swatch gold"></span><div><b>Compact or full panel</b><small>Two slim rows by default; unfold for labels, legend and settings.</small></div></div>
-    <div class="feat"><span class="swatch blue"></span><div><b>Match Lichess light &amp; dark</b><small>Classic gold look or flat Lichess colors that follow the page theme.</small></div></div>
-    <div class="feat"><span class="swatch gold"></span><div><b>Use your Lichess piece set</b><small>Automatically matches the pieces on your board.</small></div></div>
-    <div class="feat"><span class="swatch orange"></span><div><b>Auto-width, alignment, dimming</b><small>Tune every detail in the popup or the inline settings drawer.</small></div></div>
+    <div class="feat"><span class="swatch gold"></span><div><b>Compact or full panel</b><small>Two slim rows by default; gear for inline settings, chevron to unfold.</small></div></div>
+    <div class="feat"><span class="swatch blue"></span><div><b>Match Lichess &amp; Classic schemes</b><small>Dark/light Match Lichess by default, or the colorful Classic tray.</small></div></div>
+    <div class="feat"><span class="swatch gold"></span><div><b>Schematic figurines &amp; piece sets</b><small>Line-art move-history icons, or your own Lichess piece set.</small></div></div>
+    <div class="feat"><span class="swatch orange"></span><div><b>Auto-width, alignment, nicknames, dimming</b><small>Nickname trays with a separate score-badge style and dim slider.</small></div></div>
     <div class="feat"><span class="swatch blue"></span><div><b>Settings sync across tabs</b><small>Changes apply instantly to open Lichess tabs.</small></div></div>
   </div>
 `;
 
 const FEATURES_COMPARE = `
   <div class="features">
-    <div class="feat"><span class="swatch gold"></span><div><b>Compact = two slim rows</b><small>No header, no labels, no legend — about 73 px tall.</small></div></div>
-    <div class="feat"><span class="swatch blue"></span><div><b>Unfold from the outside chevron</b><small>The button sits outside the card so it never steals the score badge.</small></div></div>
+    <div class="feat"><span class="swatch gold"></span><div><b>Compact = two slim rows</b><small>No header, no labels, no legend — gear beside the unfold chevron.</small></div></div>
+    <div class="feat"><span class="swatch blue"></span><div><b>Gear opens settings, chevron folds</b><small>When the right tray is off, only the gear remains reachable.</small></div></div>
     <div class="feat"><span class="swatch gold"></span><div><b>Full panel when you want detail</b><small>Row labels, score pill, legend, settings gear and collapse button.</small></div></div>
-    <div class="feat"><span class="swatch orange"></span><div><b>Classic or Match Lichess</b><small>Pick the original dark/gold tray or flat Lichess light/dark styling.</small></div></div>
+    <div class="feat"><span class="swatch orange"></span><div><b>Match Lichess default · Classic colorful</b><small>Dark/light Match Lichess by default, or the rich Classic tray.</small></div></div>
   </div>
 `;
 
@@ -247,24 +254,24 @@ function pitchSlide({ features, right, eyebrow = 'Captured Pieces for Lichess', 
 
 function buildScreenshot1() {
   const right = `
-    <img class="screen" src="${img.game}" alt="">
+    <img class="screen" src="${img.gameFocus}" alt="">
     <div class="trayCard card">
       <div class="trayLabel">Actual tray on a finished game — compact mode, zoomed</div>
-      <div class="lightStage" style="height:190px">
-        <img src="${img.gamePanel}" style="width:600px;display:block">
+      <div class="lightStage" style="height:200px">
+        <img src="${img.gamePanel}" style="width:480px;display:block">
       </div>
     </div>
   `;
   return pitchSlide({
     eyebrow: 'Every capture, in order',
     title: 'See every<br>captured piece.<br><span class="gold">At a glance.</span>',
-    lead: 'A compact captured-pieces tray for lichess.org — with the newest capture marked in red and material lead outlined in gold or red-orange.',
+    lead: 'A compact captured-pieces tray for lichess.org — Match Lichess dark/light by default or Classic, with the newest capture marked in red and material lead outlined in gold or red-orange.',
     features: FEATURES_CAPTURE,
     right,
     pitch: { title: 48, lead: 18, pad: 46, left: 392, gap: 40 },
     cssExtra: `
       .right { gap: 16px; }
-      .screen { max-height: 455px; object-fit: cover; object-position: top left; }
+      .screen { width: auto; max-width: 100%; max-height: 410px; margin: 0 auto; }
     `
   });
 }
@@ -308,7 +315,7 @@ function buildScreenshot2() {
 function buildScreenshot3() {
   const right = `
     <div class="stackCard card">
-      <div class="cardLabel">Compact — two slim rows, unfold chevron outside the card</div>
+      <div class="cardLabel">Compact — two slim rows, gear beside the unfold chevron</div>
       <div class="lightStage" style="height:204px;gap:28px;padding:12px 22px">
         <img src="${img.compact}" style="width:232px;display:block">
         <div style="width:1px;height:116px;background:#cfd8e3"></div>
@@ -341,30 +348,30 @@ function buildScreenshot4() {
     <div class="twoCol">
       <div class="stackCard card">
         <div class="cardLabel">You lead — gold outline + gold score</div>
-        <div class="lightStage" style="height:206px">
-          <img src="${img.compact}" style="width:270px;display:block">
+        <div class="lightStage" style="height:175px">
+          <img src="${img.compact}" style="width:250px;display:block">
         </div>
       </div>
       <div class="stackCard card">
         <div class="cardLabel">Opponent leads — red-orange outline + score</div>
-        <div class="lightStage" style="height:206px">
-          <img src="${img.enemy}" style="width:270px;display:block">
+        <div class="lightStage" style="height:175px">
+          <img src="${img.enemy}" style="width:250px;display:block">
         </div>
       </div>
     </div>
     <div class="stackCard card">
       <div class="cardLabel">Latest capture — white-ringed red dot, even on an unmatched piece</div>
-      <div class="lightStage" style="height:220px">
-        <img src="${img.gamePanel}" style="width:640px;display:block">
+      <div class="lightStage" style="height:190px">
+        <img src="${img.gamePanel}" style="width:460px;display:block">
       </div>
     </div>
     <div class="stackCard card">
       <div class="cardLabel">Flip the board — the gold / red-orange perspective swaps immediately</div>
-      <div class="lightStage" style="height:150px;padding:10px 18px">
+      <div class="lightStage" style="height:120px;padding:8px 18px">
         <div style="display:flex;align-items:center;gap:22px">
-          <img src="${img.gamePanel}" style="width:360px;display:block">
+          <img src="${img.gamePanel}" style="width:290px;display:block">
           <div style="font-size:22px;font-weight:800;color:#263445">⇄</div>
-          <img src="${img.enemy}" style="width:240px;display:block">
+          <img src="${img.enemy}" style="width:200px;display:block">
         </div>
       </div>
     </div>

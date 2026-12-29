@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Captured Pieces for Lichess — every capture, in order</title>
-  <meta name="description" content="Unofficial open-source browser extension for lichess.org: a compact captured-pieces tray, red last-capture dot, and gold/red material lead outlines. No tracking, no network requests.">
+  <meta name="description" content="Unofficial open-source browser extension for lichess.org: compact captured-pieces tray, red last-capture dot, gold/red material lead, Match Lichess dark/light and Classic color schemes, schematic figurines and nickname trays. No tracking, no network requests.">
   <meta property="og:title" content="Captured Pieces for Lichess">
-  <meta property="og:description" content="See every captured piece in order on lichess.org — compact tray, last-capture dot, gold/red material lead. Free, open source, no tracking.">
+  <meta property="og:description" content="See every captured piece in order on lichess.org — compact tray, last-capture dot, gold/red material lead, dark/light Match Lichess and Classic color schemes. Free, open source, no tracking.">
   <meta property="og:image" content="https://makeshift-monkey.github.io/Captured-Pieces-for-Lichess/hero.png">
   <meta property="og:url" content="https://makeshift-monkey.github.io/Captured-Pieces-for-Lichess/">
   <link rel="icon" href="icon.png" type="image/png">
@@ -30,10 +30,12 @@
     .hero p.lead { margin:0 0 24px; font-size:19px; color:#c5d3e1; max-width:590px; }
     .hero-shot { background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03)); border:1px solid var(--line); border-radius:22px; padding:12px; box-shadow:0 24px 70px rgba(0,0,0,.45); }
     .hero-shot img { display:block; width:100%; border-radius:14px; }
+    .hero-cap { margin:10px 4px 2px; color:var(--muted); font-size:13px; text-align:center; }
     .pills { display:flex; flex-wrap:wrap; gap:9px; margin:0 0 26px; padding:0; list-style:none; }
     .pills li { display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:rgba(255,255,255,.06); font-size:14px; font-weight:600; color:#dce7f2; }
     .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
     .dot.gold { background:var(--gold); } .dot.red { background:#f03e3e; border:2px solid #fff; width:14px; height:14px; } .dot.orange { background:var(--orange); } .dot.blue { background:var(--blue); }
+    .dot.dark { background:#1b1a18; border:1.5px solid #949494; }
     .cta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
     .btn { display:inline-flex; align-items:center; gap:9px; padding:13px 18px; border-radius:12px; font-weight:750; text-decoration:none; border:1px solid var(--line); color:var(--text); background:rgba(255,255,255,.06); }
     .btn:hover { border-color:rgba(255,194,71,.55); }
@@ -47,9 +49,14 @@
     .card h3 { margin:0 0 6px; font-size:18px; }
     .card p { margin:0; color:#b9c9d9; font-size:14.5px; }
     .gallery { display:grid; grid-template-columns:repeat(2, 1fr); gap:16px; }
-    .gallery figure { margin:0; background:#f2f5f8; border-radius:16px; overflow:hidden; border:1px solid var(--line); }
+    .gallery figure { margin:0; background:#0b1118; border-radius:16px; overflow:hidden; border:1px solid var(--line); }
     .gallery img { display:block; width:100%; height:auto; }
     .gallery figcaption { padding:10px 14px; background:#101a24; color:#c9d6e4; font-size:13.5px; }
+    .panel-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:18px; }
+    .panel-grid figure { margin:0; background:#0b1118; border-radius:14px; overflow:hidden; border:1px solid var(--line); display:flex; flex-direction:column; justify-content:space-between; }
+    .panel-grid img { display:block; width:100%; height:auto; }
+    .panel-grid figcaption { padding:8px 12px; background:#101a24; color:#c9d6e4; font-size:12.5px; line-height:1.35; }
+    .panel-grid .light { background:#f2f5f8; }
     .band { background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)); border:1px solid var(--line); border-radius:22px; padding:26px; display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center; }
     .band ul { margin:0; padding-left:20px; color:#c5d3e1; }
     .band li { margin:7px 0; }
@@ -62,8 +69,8 @@
     .legal .effective { color:var(--muted); font-size:14px; margin-bottom:22px; }
     .legal .summary { background:rgba(255,194,71,.10); border:1px solid rgba(255,194,71,.35); border-radius:14px; padding:16px 18px; }
     code { background:rgba(255,255,255,.09); padding:1px 5px; border-radius:5px; font-size:.92em; }
-    @media (max-width: 900px) { .hero { grid-template-columns:1fr; } .grid { grid-template-columns:1fr 1fr; } .band { grid-template-columns:1fr; } }
-    @media (max-width: 620px) { .grid, .gallery { grid-template-columns:1fr; } }
+    @media (max-width: 900px) { .hero { grid-template-columns:1fr; } .grid { grid-template-columns:1fr 1fr; } .panel-grid { grid-template-columns:repeat(2, 1fr); } .band { grid-template-columns:1fr; } }
+    @media (max-width: 620px) { .grid, .gallery, .panel-grid { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -72,6 +79,7 @@
       <a class="brand" href="./"><img src="icon.png" alt=""> Captured Pieces <span style="color:var(--gold)">for Lichess</span></a>
       <div class="nav-links">
         <a href="#features">Features</a>
+        <a href="#schemes">Color schemes</a>
         <a href="#gallery">Screenshots</a>
         <a href="#install">Install</a>
         <a href="privacy.html">Privacy</a>
@@ -84,23 +92,29 @@
     <section class="hero wrap" style="padding-top:26px">
       <div>
         <h1>Every captured piece,<br><span class="gold">in order.</span></h1>
-        <p class="lead">A compact captured-pieces tray for <strong>lichess.org</strong> — every capture in chronological order, a red dot on the latest capture, and gold / red material lead outlines on unmatched pieces.</p>
+        <p class="lead">A compact captured-pieces tray for <strong>lichess.org</strong> — every capture in chronological order, a red dot on the latest capture, and gold / red material lead outlines. Match Lichess is the default color scheme; Classic is there when you want color.</p>
         <ul class="pills">
           <li><span class="dot red"></span>Latest capture</li>
           <li><span class="dot gold"></span>You lead</li>
           <li><span class="dot orange"></span>Opponent leads</li>
-          <li><span class="dot blue"></span>Match Lichess theme</li>
+          <li><span class="dot dark"></span>Match Lichess dark/light</li>
+          <li>Classic colors</li>
+          <li>Schematic figurines</li>
+          <li>Nickname trays</li>
         </ul>
         <div class="cta" id="install">
           <!-- After store approval, replace these two links/buttons with the Edge Add-ons and Chrome Web Store URLs. -->
-          <a class="btn primary" href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases/latest">Download v1.2.0 (ZIP)</a>
+          <a class="btn primary" href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases/latest">Download v1.3.0 (ZIP)</a>
           <a class="btn" href="https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess">Source on GitHub</a>
         </div>
         <p class="note">Free and open source (MIT) · No tracking · No network requests · Only the <code>storage</code> permission.<br>
         Microsoft Edge Add-ons and Chrome Web Store listings are being prepared — store buttons will replace the ZIP link after approval. Edge Add-ons listings cannot be installed from Chrome; the Chrome Web Store listing is required for a normal Chrome install.</p>
       </div>
-      <div class="hero-shot">
-        <img src="screenshots/game.png" alt="Captured Pieces for Lichess — compact tray on a finished Lichess game">
+      <div>
+        <div class="hero-shot">
+          <img src="screenshots/game-focus.png" alt="Captured Pieces for Lichess — compact tray in the default Match Lichess dark color scheme on a finished Lichess game">
+        </div>
+        <p class="hero-cap">Default Match Lichess color scheme on the dark Lichess theme.</p>
       </div>
     </section>
 
@@ -108,25 +122,44 @@
       <h2>Why players like it</h2>
       <p class="sub">Lichess's built-in display shows only an abbreviated material difference. Captured Pieces adds the full picture without getting in the way of the board or move list.</p>
       <div class="grid">
-        <div class="card"><h3>Every capture, in order</h3><p>Both rows list captured pieces oldest → newest (switchable), using your selected Lichess piece set. Hover a piece to highlight where it was captured, the capturing piece and the move; click to pin a short annotation.</p></div>
-        <div class="card"><h3>Red dot = latest capture</h3><p>The game's overall most recent capture gets a white-ringed red dot, so you never lose track of the last exchange.</p></div>
+        <div class="card"><h3>Every capture, in order</h3><p>Both rows list captured pieces oldest → newest (switchable), using your selected Lichess piece set. The overall latest capture gets a white-ringed red dot. Hover a piece to highlight its square, capturing piece and move; click to pin the annotation.</p></div>
         <div class="card"><h3>Gold / red material lead</h3><p>Unmatched pieces get a clean piece-shaped outline and tint: gold when you lead, red-orange when your opponent leads, steel-blue when material is level. Flip the board and the perspective swaps instantly.</p></div>
-        <div class="card"><h3>Compact by default, full on demand</h3><p>Two slim rows (~73 px, no header) keep the move list visible. The outside chevron unfolds the full panel with labels, legend, settings gear and collapse button.</p></div>
-        <div class="card"><h3>Make it yours</h3><p>Classic or Match Lichess light/dark colors, auto-width, left/right alignment, dimming, row score badges, usable piece sets and more — all synced across your tabs.</p></div>
-        <div class="card"><h3>Tiny, private, quiet</h3><p>No background service, no analytics, no remote code and no network requests of its own. Only the <code>storage</code> permission. Works on live games, TV, analysis, replays, studies and puzzles.</p></div>
+        <div class="card"><h3>Match Lichess by default, Classic when you want color</h3><p>Match Lichess follows the page's dark or light theme with a flat, quiet tray. Classic is the original colorful dark tray with gold and red-orange accents. Switch anytime; both are shown below.</p></div>
+        <div class="card"><h3>Compact with gear &amp; unfold</h3><p>Two slim rows (~73 px, no header) keep the move list visible. The settings gear sits beside the unfold chevron and opens/closes inline settings. When the right-side tray is off and captures live only under names, just the gear remains.</p></div>
+        <div class="card"><h3>Schematic figurines &amp; dim matched</h3><p>Optional line-art piece icons use the same figurine shapes as Lichess's move history, coloured by the active theme. Dim matched captures with a half-row slider: minimum is almost invisible, maximum fully visible; surplus and last-capture pieces stay bright.</p></div>
+        <div class="card"><h3>Nickname trays &amp; score badge style</h3><p>Show captures under player nicknames, on the right tray, or both. The nickname score badge has its own setting: hidden, minimalist, or colored gold/red. Tiny, private and synced across tabs; works on games, TV, analysis, replays, studies and puzzles.</p></div>
+      </div>
+    </section>
+
+    <section id="schemes" class="wrap">
+      <h2>Match Lichess by default.<br>Classic when you want color.</h2>
+      <p class="sub">Both color schemes are built in. Match Lichess follows the page's dark / light theme; Classic keeps the rich dark tray with gold and red-orange material highlights. The dark theme is the primary Lichess experience and is shown throughout this page.</p>
+      <div class="gallery">
+        <figure><img src="screenshots/game-focus.png" alt="Default Match Lichess color scheme on the dark Lichess theme" loading="lazy"><figcaption><strong>Match Lichess (default)</strong> — dark theme. Flat rows blend with the page; only the material-lead colors stay gold / red-orange.</figcaption></figure>
+        <figure><img src="screenshots/game-classic.png" alt="Classic color scheme on the same finished game" loading="lazy"><figcaption><strong>Classic</strong> — the same game with the colorful dark tray, gold/red-orange accents and glowing lead outlines.</figcaption></figure>
+      </div>
+      <div class="panel-grid">
+        <figure><img src="screenshots/lichess-dark.png" alt="Match Lichess compact tray in dark theme" loading="lazy"><figcaption>Match Lichess · dark compact</figcaption></figure>
+        <figure><img src="screenshots/lichess-light.png" alt="Match Lichess compact tray in light theme" loading="lazy"><figcaption>Match Lichess · light compact</figcaption></figure>
+        <figure><img src="screenshots/lichess-full.png" alt="Match Lichess full panel" loading="lazy"><figcaption>Match Lichess · full panel</figcaption></figure>
+        <figure><img src="screenshots/compact-example.png" alt="Classic compact tray with gold outline" loading="lazy"><figcaption>Classic · compact (you lead)</figcaption></figure>
+        <figure><img src="screenshots/enemy-leads.png" alt="Classic compact tray when the opponent leads" loading="lazy"><figcaption>Classic · opponent leads</figcaption></figure>
+        <figure><img src="screenshots/full-example.png" alt="Classic full panel with header, legend and settings gear" loading="lazy"><figcaption>Classic · full panel</figcaption></figure>
       </div>
     </section>
 
     <section id="gallery" class="wrap">
-      <h2>Screenshots</h2>
-      <p class="sub">Actual extension UI on Lichess pages. Standard chess only; variants keep Lichess's native material display.</p>
+      <h2>More screenshots</h2>
+      <p class="sub">Actual extension UI on Lichess pages in dark theme. Standard chess only; variants keep Lichess's native material display.</p>
       <div class="gallery">
-        <figure><img src="screenshots/game.png" alt="Compact tray on a finished Lichess game" loading="lazy"><figcaption>Compact tray on a finished game — two rows, score badge and red latest-capture dot.</figcaption></figure>
-        <figure><img src="screenshots/full-example.png" alt="Full panel with header, labels, legend and settings" loading="lazy" style="background:#0e1822"><figcaption>Full panel with header, row labels, legend and settings gear.</figcaption></figure>
-        <figure><img src="screenshots/tv.png" alt="Tray on Lichess TV" loading="lazy"><figcaption>Lichess TV — two rows replace the native material area.</figcaption></figure>
-        <figure><img src="screenshots/puzzle.png" alt="Tray on a Lichess puzzle" loading="lazy"><figcaption>Puzzles — all material missing from the starting set so far.</figcaption></figure>
-        <figure><img src="screenshots/popup.png" alt="Extension popup with live preview and settings" loading="lazy" style="background:#0e1822"><figcaption>Popup with live preview, settings and reset.</figcaption></figure>
-        <figure><img src="screenshots/mobile.png" alt="Narrow/mobile layout" loading="lazy" style="max-width:320px;margin:0 auto;background:#0e1822"><figcaption>Narrow / mobile portrait layout.</figcaption></figure>
+        <figure><img src="screenshots/game-schematic.png" alt="Schematic line-art figurines in the tray on a dark Lichess game" loading="lazy"><figcaption>Schematic piece icons — line-art figurines matching the Lichess move history.</figcaption></figure>
+        <figure><img src="screenshots/nicknames.png" alt="Captured pieces under player nicknames with a colored score badge" loading="lazy"><figcaption>Captures under player names with the optional colored gold/red score badge.</figcaption></figure>
+        <figure><img src="screenshots/game-full.png" alt="Full panel on a finished Lichess game in dark theme" loading="lazy"><figcaption>Full panel on a finished game — labels, legend, settings gear and collapse button.</figcaption></figure>
+        <figure><img src="screenshots/popup.png" alt="Extension popup with live preview and settings" loading="lazy" style="max-width:430px;margin:0 auto"><figcaption>Popup with live preview and all settings, including schematic icons, nickname score style and dimming.</figcaption></figure>
+        <figure><img src="screenshots/tv.png" alt="Tray on Lichess TV in dark theme" loading="lazy"><figcaption>Lichess TV — two rows replace the native material area and update live.</figcaption></figure>
+        <figure><img src="screenshots/puzzle.png" alt="Tray on a Lichess puzzle in dark theme" loading="lazy"><figcaption>Puzzles — all material missing from the starting set so far.</figcaption></figure>
+        <figure><img src="screenshots/mobile.png" alt="Narrow/mobile layout in dark theme" loading="lazy" style="max-width:300px;margin:0 auto"><figcaption>Narrow / mobile portrait layout.</figcaption></figure>
+        <figure><img src="screenshots/promotion-example.png" alt="Promotion example showing captured promoted piece and material lead" loading="lazy" style="max-width:420px;margin:0 auto"><figcaption>Promotion example — a promoted piece later captured counts at its current value.</figcaption></figure>
       </div>
     </section>
 

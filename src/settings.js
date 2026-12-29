@@ -25,6 +25,7 @@
     'all'
   ]);
   const PIECE_ORDERS = Object.freeze(['chronological', 'chesscom']);
+  const NICK_SCORE_STYLES = Object.freeze(['none', 'minimal', 'colored']);
 
   const DEFAULTS = Object.freeze({
     enabled: true,
@@ -38,6 +39,7 @@
     dimMatched: false,
     dimStrength: 60,
     showScores: true,
+    nickScoreStyle: 'minimal',
     showLegend: true,
     useLichessPieces: true,
     schematicPieces: false,
@@ -67,6 +69,8 @@
         result[key] = CAPTURE_POSITIONS.includes(source[key]) ? source[key] : DEFAULTS[key];
       } else if (key === 'pieceOrder') {
         result[key] = PIECE_ORDERS.includes(source[key]) ? source[key] : DEFAULTS[key];
+      } else if (key === 'nickScoreStyle') {
+        result[key] = NICK_SCORE_STYLES.includes(source[key]) ? source[key] : DEFAULTS[key];
       } else if (key === 'dimStrength') {
         result[key] = normalizeNumber(source[key], DEFAULTS[key], 0, 100);
       } else {
@@ -78,6 +82,16 @@
 
   function cloneDefaults() {
     return normalize(DEFAULTS);
+  }
+
+  /**
+   * Visibility of a matched capture at the given slider value. The slider is
+   * inverted: the left end (0) is nearly invisible and the right end (100) is
+   * fully visible.
+   */
+  function dimOpacity(value) {
+    const strength = normalizeNumber(value, DEFAULTS.dimStrength, 0, 100);
+    return 0.04 + (strength / 100) * 0.96;
   }
 
   function hasChromeStorage() {
@@ -152,9 +166,11 @@
     COMPACT_DOTS: COMPACT_DOTS,
     CAPTURE_POSITIONS: CAPTURE_POSITIONS,
     PIECE_ORDERS: PIECE_ORDERS,
+    NICK_SCORE_STYLES: NICK_SCORE_STYLES,
     DEFAULTS: DEFAULTS,
     normalize: normalize,
     cloneDefaults: cloneDefaults,
+    dimOpacity: dimOpacity,
     load: load,
     save: save,
     subscribe: subscribe

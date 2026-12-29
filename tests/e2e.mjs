@@ -48,6 +48,7 @@ const DEFAULT_CONTROLS = {
   dimMatched: false,
   dimStrength: '60',
   showScores: true,
+  nickScoreStyle: 'minimal',
   showLegend: true,
   useLichessPieces: true,
   schematicPieces: false,
@@ -58,6 +59,55 @@ const DEFAULT_CONTROLS = {
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function forcePageTheme(page, theme) {
+  await page.evaluate((nextTheme) => {
+    const html = document.documentElement;
+    html.classList.remove('light', 'dark');
+    html.classList.add(nextTheme);
+    if (document.body) document.body.dataset.theme = nextTheme;
+  }, theme);
+  await page.waitForFunction(
+    (nextTheme) => document.documentElement.classList.contains('lcp-scheme-' + nextTheme),
+    theme,
+    { timeout: 5000 }
+  );
+  await sleep(260);
+}
+
+async function captureGameFocus(site, target) {
+  const clip = await site.evaluate(() => {
+    const elements = [document.querySelector('.main-board'), document.querySelector('.analyse__tools')].filter(
+      Boolean
+    );
+    if (!elements.length) return null;
+    const rects = elements.map((el) => el.getBoundingClientRect());
+    const left = Math.max(0, Math.min(...rects.map((r) => r.left)) - 10);
+    const top = Math.max(0, Math.min(...rects.map((r) => r.top)) - 10);
+    const right = Math.min(window.innerWidth, Math.max(...rects.map((r) => r.right)) + 10);
+    const bottom = Math.min(window.innerHeight, Math.max(...rects.map((r) => r.bottom)) + 10);
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  });
+  if (!clip || clip.width < 10 || clip.height < 10) {
+    await site.screenshot({ path: target });
+    return;
+  }
+  await site.screenshot({ path: target, clip });
+}
+
+async function capturePanel(page, target, zoom = 2) {
+  await page.evaluate((z) => {
+    const panel = document.querySelector('.lcp-panel');
+    if (panel) panel.style.zoom = String(z);
+  }, zoom);
+  await sleep(140);
+  await page.locator('.lcp-panel').screenshot({ path: target });
+  await page.evaluate(() => {
+    const panel = document.querySelector('.lcp-panel');
+    if (panel) panel.style.zoom = '';
+  });
+  await sleep(60);
+}
 
 function findBrowser() {
   const candidates = [
@@ -964,10 +1014,12 @@ async function main() {
     executablePath: browserPath,
     headless: false,
     viewport: { width: 1455, height: 900 },
+    deviceScaleFactor: 2,
     args: [
       `--disable-extensions-except=${ROOT}`,
       `--load-extension=${ROOT}`,
       '--disable-blink-features=AutomationControlled',
+      '--disable-sync',
       '--lang=en-US'
     ]
   });
@@ -1362,7 +1414,7 @@ async function main() {
     });
     await sleep(80);
 
-    await page.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'fixture-panel-compact.png') });
+    await capturePanel(page, path.join(ARTIFACTS, 'fixture-panel-compact.png'));
 
     // Flip the board so Black is at the bottom ("us"). White still leads by 8,
     // so the advantage is now the opponent's: red-orange badge and outlines.
@@ -1375,18 +1427,216 @@ async function main() {
     assert.equal(state.styles.accent, ACCENTS.enemy);
     assert.ok(
       state.htmlClass.includes('lcp-color-lichess')
-        ? state.styles.compactScoreColor === 'rgb(43, 28, 0)'
+        ? state.styles.compactScoreColor === 'rgb(43, 11, 2)'
         : Number(state.styles.compactScoreBg.includes('linear-gradient'))
     );
     assertSurplusOutline(state, 'main (enemy leads, classic)', 'enemy', { imageMode: false });
     assertLatestMarkers(state, 'main enemy-leads');
-    await page.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'fixture-panel-enemy.png') });
+    await capturePanel(page, path.join(ARTIFACTS, 'fixture-panel-enemy.png'));
 
     // Flip back: gold again.
     await page.evaluate(() => window.__fixture.flip('white'));
     state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main, { playerColor: 'white' }));
     assert.equal(state.advantage, 'player');
     assert.equal(state.styles.accent, ACCENTS.player);
+
+    // Compact inline settings: the gear opens them without unfolding, the dim
+    // control sits in half a grid row, and the slider is inverted (0 = almost
+    // invisible, 100 = fully visible) without rebuilding pieces while dragged.
+    await page.locator('.lcp-settings-btn').click();
+    const compactSettings = await page.evaluate(() => {
+      const panel = document.querySelector('.lcp-panel');
+      const grid = panel.querySelector('.lcp-settings-grid');
+      const dim = panel.querySelector('[data-role="dim-control"]');
+      const btn = panel.querySelector('.lcp-settings-btn');
+      const box = panel.querySelector('.lcp-settings');
+      const gr = grid.getBoundingClientRect();
+      const dr = dim.getBoundingClientRect();
+      return {
+        panelCompact: panel.classList.contains('lcp-panel--compact'),
+        hidden: box.hidden,
+        expanded: btn.getAttribute('aria-expanded'),
+        gridWidth: gr.width,
+        dimWidth: dr.width,
+        hasRange: !!dim.querySelector('input[type="range"]')
+      };
+    });
+    assert.equal(compactSettings.panelCompact, true, 'gear opens settings without unfolding');
+    assert.equal(compactSettings.hidden, false, 'compact gear shows inline settings');
+    assert.equal(compactSettings.expanded, 'true');
+    assert.equal(compactSettings.hasRange, true);
+    assert.ok(
+      compactSettings.dimWidth <= compactSettings.gridWidth * 0.6,
+      `dim control occupies half a grid row (${compactSettings.dimWidth} vs ${compactSettings.gridWidth})`
+    );
+
+    // Schematic line-art glyphs.
+    await setToggle('schematicPieces', true);
+    await page.waitForFunction(
+      () =>
+        document.documentElement.classList.contains('lcp-schematic-pieces') &&
+        [...document.querySelectorAll('.lcp-panel .lcp-piece__glyph')].every(
+          (glyph) => !!glyph.querySelector('svg.lcp-piece__schematic')
+        ),
+      { timeout: 4000 }
+    );
+    const schematicInfo = await page.evaluate(() =>
+      [...document.querySelectorAll('.lcp-panel .lcp-piece__glyph svg.lcp-piece__schematic')].map(
+        (svg) => ({
+          viewBox: svg.getAttribute('viewBox'),
+          paths: svg.querySelectorAll('path').length,
+          d: svg.querySelector('path')?.getAttribute('d')?.length || 0
+        })
+      )
+    );
+    assert.ok(schematicInfo.length > 0, 'captured pieces use schematic SVG glyphs');
+    assert.ok(
+      schematicInfo.every((item) => item.viewBox === '0 0 1533 1760' && item.paths === 1 && item.d > 100),
+      'schematic glyphs use the Lichess line-art figurine paths'
+    );
+
+    // Dim matched captures: inverted slider, min is nearly invisible, and no
+    // DOM churn while dragging.
+    await setToggle('dimMatched', true);
+    await waitForClass(page, '.lcp-panel', 'lcp-dim-matched', true, 4000);
+    const dimDrag = await page.evaluate(() => {
+      const panel = document.querySelector('.lcp-panel');
+      const range = panel.querySelector('.lcp-inline-dim-range');
+      const matched = panel.querySelector(
+        '.lcp-piece--matched:not(.lcp-piece--last-move)'
+      );
+      const surplus = panel.querySelector('.lcp-piece--surplus');
+      const read = () => ({
+        opacity: Number(getComputedStyle(matched).opacity),
+        surplusOpacity: Number(getComputedStyle(surplus).opacity),
+        sameNode: matched === panel.querySelector('.lcp-piece--matched:not(.lcp-piece--last-move)'),
+        connected: matched.isConnected
+      });
+      const set = (value) => {
+        range.value = String(value);
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+        return read();
+      };
+      const low = set(0);
+      const mid = set(60);
+      const high = set(100);
+      range.value = '60';
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+      return { low, mid, high };
+    });
+    assert.ok(dimDrag.low.opacity <= 0.06, `minimum slider is almost invisible (${dimDrag.low.opacity})`);
+    assert.ok(dimDrag.mid.opacity > 0.55 && dimDrag.mid.opacity < 0.68, 'default slider value is medium');
+    assert.equal(dimDrag.high.opacity, 1, 'maximum slider is fully visible');
+    assert.ok(
+      dimDrag.low.sameNode && dimDrag.low.connected && dimDrag.mid.sameNode && dimDrag.high.sameNode,
+      'dragging the dim slider updates in place without rebuilding piece nodes'
+    );
+    assert.equal(dimDrag.low.surplusOpacity, 1, 'surplus pieces stay fully visible');
+    await setToggle('dimMatched', false);
+    await setToggle('schematicPieces', false);
+    await page.locator('.lcp-settings-btn').click();
+    assert.equal(
+      await page.evaluate(() => document.querySelector('.lcp-settings').hidden),
+      true,
+      'compact gear closes inline settings'
+    );
+
+    // Name-only positions leave just the settings gear (no unfold button),
+    // and the nickname score badge has its own style setting.
+    await setToggle('capturePosition', 'names');
+    await page.waitForFunction(
+      () => {
+        const panel = document.querySelector('.lcp-panel');
+        return (
+          panel &&
+          panel.classList.contains('lcp-panel--trigger-only') &&
+          panel.querySelector('.lcp-settings-btn') &&
+          !panel.querySelector('.lcp-expand-btn')?.getClientRects().length
+        );
+      },
+      { timeout: 4000 }
+    );
+    const triggerOnly = await page.evaluate(() => {
+      const panel = document.querySelector('.lcp-panel');
+      const gear = panel.querySelector('.lcp-settings-btn');
+      const expand = panel.querySelector('.lcp-expand-btn');
+      const card = panel.querySelector('.lcp-compact-card');
+      const tray = document.querySelector('.ruser-bottom .lcp-nick-tray');
+      const score = tray ? tray.querySelector('.lcp-nick-score') : null;
+      return {
+        triggerOnly: panel.classList.contains('lcp-panel--trigger-only'),
+        gearVisible: gear.getClientRects().length > 0,
+        expandHidden: !expand || expand.getClientRects().length === 0,
+        cardHidden: !card || card.getClientRects().length === 0,
+        trayExists: !!tray,
+        scoreText: score ? score.textContent.trim() : null,
+        scoreColored: score ? score.classList.contains('lcp-nick-score--colored') : false,
+        settingsHidden: panel.querySelector('.lcp-settings').hidden
+      };
+    });
+    assert.equal(triggerOnly.triggerOnly, true);
+    assert.equal(triggerOnly.gearVisible, true, 'trigger-only keeps the settings gear');
+    assert.equal(triggerOnly.expandHidden, true, 'trigger-only hides the unfold button');
+    assert.equal(triggerOnly.cardHidden, true, 'trigger-only hides the two-row card');
+    assert.equal(triggerOnly.trayExists, true, 'captured pieces render under the player names');
+    assert.equal(triggerOnly.scoreText, '+8');
+    assert.equal(triggerOnly.scoreColored, false, 'minimal nickname score is uncolored by default');
+    assert.equal(triggerOnly.settingsHidden, true);
+
+    await setToggle('nickScoreStyle', 'colored');
+    await page.waitForFunction(
+      () => !!document.querySelector('.ruser-bottom .lcp-nick-score--colored'),
+      { timeout: 4000 }
+    );
+    const coloredScore = await page.evaluate(() => {
+      const score = document.querySelector('.ruser-bottom .lcp-nick-score--colored');
+      const style = getComputedStyle(score);
+      return {
+        text: score.textContent.trim(),
+        color: style.color,
+        backgroundImage: style.backgroundImage,
+        backgroundColor: style.backgroundColor
+      };
+    });
+    assert.equal(coloredScore.text, '+8');
+    assert.ok(
+      /linear-gradient/.test(coloredScore.backgroundImage) ||
+        coloredScore.backgroundColor === 'rgb(255, 194, 71)',
+      `colored nickname score uses the gold accent (${coloredScore.backgroundColor} / ${coloredScore.backgroundImage})`
+    );
+    await setToggle('nickScoreStyle', 'none');
+    await page.waitForFunction(
+      () => !document.querySelector('.lcp-nick-score'),
+      { timeout: 4000 }
+    );
+    await setToggle('nickScoreStyle', 'minimal');
+
+    // The gear still toggles settings in trigger-only mode.
+    await page.locator('.lcp-settings-btn').click();
+    const triggerSettings = await page.evaluate(() => {
+      const panel = document.querySelector('.lcp-panel');
+      return {
+        hidden: panel.querySelector('.lcp-settings').hidden,
+        triggerOnly: panel.classList.contains('lcp-panel--trigger-only')
+      };
+    });
+    assert.equal(triggerSettings.hidden, false, 'gear opens settings when the tray is off');
+    assert.equal(triggerSettings.triggerOnly, true);
+    await page.locator('.lcp-settings-btn').click();
+
+    await setToggle('capturePosition', 'right');
+    await page.waitForFunction(
+      () => {
+        const panel = document.querySelector('.lcp-panel');
+        return (
+          panel &&
+          !panel.classList.contains('lcp-panel--trigger-only') &&
+          panel.querySelector('.lcp-expand-btn')?.getClientRects().length > 0
+        );
+      },
+      { timeout: 4000 }
+    );
+    state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main, { playerColor: 'white' }));
 
     // Expand from the compact tray -> full panel; mode syncs to the popup.
     await page.locator('.lcp-expand-btn').click();
@@ -1444,7 +1694,7 @@ async function main() {
     });
     assert.equal(settingsClosed.hidden, true, 'Settings button folds inline settings again');
     assert.equal(settingsClosed.expanded, 'false');
-    await page.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'fixture-panel-full.png') });
+    await capturePanel(page, path.join(ARTIFACTS, 'fixture-panel-full.png'), 1);
 
     // Popup reflects the expand click and shows the full preview without scrolling.
     const popupAfterExpand = await (async () => {
@@ -1529,7 +1779,7 @@ async function main() {
       [['queen', '1', '10', true, true, true]]
     );
     assertSurplusOutline(state, 'special (enemy leads, classic)', 'enemy', { imageMode: false });
-    await page.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'fixture-panel-promotion.png') });
+    await capturePanel(page, path.join(ARTIFACTS, 'fixture-panel-promotion.png'));
 
     // 15-piece single-line layout stress test at the 341px column width, in
     // compact mode (narrower tray because of the side rail).
@@ -1891,9 +2141,7 @@ async function main() {
       `dark fit theme: divider is equally spaced between rows and unfold button (${darkGapLeft} vs ${darkGapRight})`
     );
     assert.ok(state.panelRect.width < state.columnRect.width - 40, 'fit theme keeps auto-width aligned left');
-    await page.locator('.lcp-panel').screenshot({
-      path: path.join(ARTIFACTS, 'fixture-panel-lichess-dark.png')
-    });
+    await capturePanel(page, path.join(ARTIFACTS, 'fixture-panel-lichess-dark.png'));
 
     await page.evaluate(() => window.__fixture.theme('light'));
     const startFitLight = Date.now();
@@ -1929,9 +2177,7 @@ async function main() {
       `light fit theme: divider is inset vertically by equal rounded-corner amounts (${lightDividerTop} vs ${lightDividerBottom})`
     );
     assert.equal(state.styles.leadingBorder, 'rgba(0, 0, 0, 0)', 'light fit theme: no golden row outline');
-    await page.locator('.lcp-panel').screenshot({
-      path: path.join(ARTIFACTS, 'fixture-panel-lichess-light.png')
-    });
+    await capturePanel(page, path.join(ARTIFACTS, 'fixture-panel-lichess-light.png'));
 
     // Turning auto-width off restores the full column width.
     const narrowWidth = state.panelRect.width;
@@ -1965,6 +2211,62 @@ async function main() {
     await page.evaluate(() => window.__fixture.theme('dark'));
     state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main));
     assert.ok(state.htmlClass.includes('lcp-color-lichess'));
+
+    // Curated classic-scheme screenshots (the default Lichess scheme is
+    // captured above and in the dedicated dark/light panel shots).
+    await setToggle('colorScheme', 'classic');
+    await page.waitForFunction(
+      () => {
+        const panel = document.querySelector('.lcp-panel');
+        return (
+          panel &&
+          panel.dataset.colorScheme === 'classic' &&
+          document.documentElement.classList.contains('lcp-color-classic')
+        );
+      },
+      null,
+      { timeout: 4000 }
+    );
+    await sleep(160);
+    await capturePanel(page, path.join(ARTIFACTS, 'classic-compact.png'));
+    await page.evaluate(() => window.__fixture.flip('black'));
+    state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main, { playerColor: 'black' }));
+    await capturePanel(page, path.join(ARTIFACTS, 'classic-enemy.png'));
+    await page.evaluate(() => window.__fixture.flip('white'));
+    state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main));
+    await page.locator('.lcp-expand-btn').click();
+    state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main, { compact: false }), {
+      timeout: 6000
+    });
+    await capturePanel(page, path.join(ARTIFACTS, 'classic-full.png'), 1);
+    await page.locator('.lcp-collapse-btn').click();
+    await waitForPanel(page, expectedState(SCENARIO_MOVES.main), { timeout: 6000 });
+    await page.evaluate(() => window.__fixture.load('special'));
+    await waitForPanel(page, expectedState([]), { timeout: 2500 });
+    await page.evaluate(() => window.__fixture.all());
+    state = await waitForPanel(page, expectedState(SCENARIO_MOVES.special));
+    await capturePanel(page, path.join(ARTIFACTS, 'classic-promotion.png'));
+
+    await popup.locator('#reset').click();
+    await page.waitForFunction(
+      () => {
+        const panel = document.querySelector('.lcp-panel');
+        return (
+          panel &&
+          panel.dataset.colorScheme === 'lichess' &&
+          panel.classList.contains('lcp-panel--compact') &&
+          document.documentElement.classList.contains('lcp-color-lichess')
+        );
+      },
+      null,
+      { timeout: 4000 }
+    );
+    await page.evaluate(() => window.__fixture.theme('dark'));
+    await page.evaluate(() => window.__fixture.load('main'));
+    await waitForPanel(page, expectedState([]), { timeout: 2500 });
+    await page.evaluate(() => window.__fixture.all());
+    state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main));
+
     console.log('   fixture + popup sync OK');
 
     /* -------------------------------------------------------------- */
@@ -2043,8 +2345,9 @@ async function main() {
     assert.equal(tvHover.tipVisible, false, 'TV hover alone does not show the annotation');
     await site.mouse.move(0, 0);
     await sleep(80);
+    await forcePageTheme(site, 'dark');
     await site.screenshot({ path: path.join(ARTIFACTS, 'tv.png') });
-    await site.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'tv-panel.png') });
+    await capturePanel(site, path.join(ARTIFACTS, 'tv-panel.png'));
 
     // 4b. Finished game replay with 116 plies.
     console.log('   - game replay');
@@ -2073,8 +2376,96 @@ async function main() {
     assert.equal(gameFinal.roundApp, null, 'analysis pages do not use the round grid');
     assertLatestMarkers(gameFinal, 'game final');
     assertSurplusOutline(gameFinal, 'game final (player leads, SVG mode)', 'player', { imageMode: true });
+    await forcePageTheme(site, 'dark');
     await site.screenshot({ path: path.join(ARTIFACTS, 'game.png') });
-    await site.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'game-panel.png') });
+    await captureGameFocus(site, path.join(ARTIFACTS, 'game-focus.png'));
+    await capturePanel(site, path.join(ARTIFACTS, 'game-panel.png'));
+
+    // Schematic line-art icons on the real game's wide captured rows.
+    await setToggle('schematicPieces', true);
+    const startSchematicShot = Date.now();
+    while (Date.now() - startSchematicShot < 4000) {
+      const ready = await site.evaluate(
+        () =>
+          document.documentElement.classList.contains('lcp-schematic-pieces') &&
+          !!document.querySelector('.lcp-panel .lcp-piece__schematic')
+      );
+      if (ready) break;
+      await sleep(60);
+    }
+    await sleep(180);
+    await capturePanel(site, path.join(ARTIFACTS, 'game-schematic-panel.png'));
+    await captureGameFocus(site, path.join(ARTIFACTS, 'game-schematic.png'));
+    await setToggle('schematicPieces', false);
+    await site.waitForFunction(
+      () => !document.documentElement.classList.contains('lcp-schematic-pieces'),
+      { timeout: 4000 }
+    );
+
+    // Classic color scheme on the same real game.
+    await setToggle('colorScheme', 'classic');
+    const startClassicShot = Date.now();
+    while (Date.now() - startClassicShot < 4000) {
+      const scheme = await site.evaluate(() => document.querySelector('.lcp-panel')?.dataset.colorScheme);
+      if (scheme === 'classic') break;
+      await sleep(60);
+    }
+    await sleep(180);
+    await capturePanel(site, path.join(ARTIFACTS, 'game-classic-panel.png'));
+    await captureGameFocus(site, path.join(ARTIFACTS, 'game-classic.png'));
+    await setToggle('colorScheme', 'lichess');
+    await site.waitForFunction(
+      () =>
+        document.querySelector('.lcp-panel')?.dataset.colorScheme === 'lichess' &&
+        !document.documentElement.classList.contains('lcp-color-classic'),
+      { timeout: 4000 }
+    );
+
+    // Captured pieces under the left player names with a colored score badge.
+    await setToggle('capturePosition', 'rightLeft');
+    await setToggle('nickScoreStyle', 'colored');
+    const startNamesShot = Date.now();
+    let namesTrayFound = false;
+    while (Date.now() - startNamesShot < 4000) {
+      namesTrayFound = await site.evaluate(
+        () => !!document.querySelector('.game__meta .lcp-nick-tray, .analyse__players .lcp-nick-tray')
+      );
+      if (namesTrayFound) break;
+      await sleep(60);
+    }
+    if (namesTrayFound) {
+      const namesClip = await site.evaluate(() => {
+        const el = document.querySelector('.game__meta, .analyse__players');
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return {
+          x: Math.max(0, r.left - 8),
+          y: Math.max(0, r.top - 8),
+          width: Math.min(window.innerWidth, r.right + 8) - Math.max(0, r.left - 8),
+          height: Math.min(window.innerHeight, r.bottom + 8) - Math.max(0, r.top - 8)
+        };
+      });
+      if (namesClip && namesClip.width > 20 && namesClip.height > 20) {
+        await sleep(120);
+        await site.screenshot({ path: path.join(ARTIFACTS, 'game-names.png'), clip: namesClip });
+      }
+    }
+    await setToggle('capturePosition', 'right');
+    await setToggle('nickScoreStyle', 'minimal');
+    await site.waitForFunction(
+      () =>
+        !document.querySelector('.lcp-nick-tray') &&
+        !document.querySelector('.lcp-panel')?.classList.contains('lcp-panel--trigger-only'),
+      null,
+      { timeout: 4000 }
+    );
+    await sleep(160);
+    const gameAfterShots = await waitForPanel(
+      site,
+      expectedState(gameSans, { playerColor: gamePlayer }),
+      { timeout: 8000 }
+    );
+    assert.equal(gameAfterShots.advantage, 'player', 'game returns to default settings after screenshots');
 
     const gameHoverPiece = site.locator('.lcp-panel .lcp-piece[data-ply]').last();
     const gameHoverPly = await gameHoverPiece.getAttribute('data-ply');
@@ -2134,7 +2525,7 @@ async function main() {
     assertSurplusOutline(gameFull, 'game expanded', 'player', { imageMode: true });
     assertLatestMarkers(gameFull, 'game expanded', { fullMode: true });
     await site.screenshot({ path: path.join(ARTIFACTS, 'game-full.png') });
-    await site.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'game-panel-full.png') });
+    await capturePanel(site, path.join(ARTIFACTS, 'game-panel-full.png'), 1);
     const startGamePopup = Date.now();
     while (Date.now() - startGamePopup < 4000) {
       if ((await popupChecked('compactMode')) === false) break;
@@ -2204,8 +2595,9 @@ async function main() {
     assert.ok(feedback.height > 100, 'puzzle feedback remains visible');
     assert.ok(feedback.bottom <= feedback.toolsBottom + 2, 'puzzle feedback stays inside tools column');
     assertLatestMarkers(puzzleState, 'puzzle');
+    await forcePageTheme(site, 'dark');
     await site.screenshot({ path: path.join(ARTIFACTS, 'puzzle.png') });
-    await site.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'puzzle-panel.png') });
+    await capturePanel(site, path.join(ARTIFACTS, 'puzzle-panel.png'));
 
     // 4d. Empty analysis board
     console.log('   - analysis board');
@@ -2220,6 +2612,24 @@ async function main() {
     assertNoHorizontalOverflow(analysisState, 'analysis');
     assert.ok(analysisState.panelRect.bottom <= analysisState.movesRect.y + 1, 'analysis panel sits above moves area');
     assert.ok(analysisState.movesRect.height > 350, 'analysis moves area keeps usable height');
+
+    // Narrow/mobile portrait layout (high-DPI capture).
+    console.log('   - mobile layout');
+    const mobilePage = await context.newPage();
+    await mobilePage.setViewportSize({ width: 390, height: 844 });
+    await gotoLichess(mobilePage, 'https://lichess.org/tv', '.lcp-panel');
+    await mobilePage.waitForFunction(
+      () => {
+        const panel = document.querySelector('.lcp-panel');
+        return panel && panel.classList.contains('lcp-has-captures');
+      },
+      null,
+      { timeout: 20000 }
+    );
+    await sleep(250);
+    await forcePageTheme(mobilePage, 'dark');
+    await mobilePage.screenshot({ path: path.join(ARTIFACTS, 'mobile.png') });
+    await mobilePage.close();
 
     assert.deepEqual(pageErrors, [], 'no uncaught page errors caused by the extension');
     console.log('All end-to-end checks passed.');

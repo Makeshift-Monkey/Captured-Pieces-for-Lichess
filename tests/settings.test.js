@@ -27,6 +27,7 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
     dimMatched: false,
     dimStrength: 60,
     showScores: true,
+    nickScoreStyle: 'minimal',
     showLegend: true,
     useLichessPieces: true,
     schematicPieces: false,
@@ -52,8 +53,19 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
   assert.equal(Settings.normalize({ dimStrength: -5 }).dimStrength, 0);
   assert.equal(Settings.normalize({ dimStrength: '42' }).dimStrength, 42);
   assert.equal(Settings.normalize({ dimStrength: 'nope' }).dimStrength, 60);
+  assert.equal(Settings.normalize({ nickScoreStyle: 'colored' }).nickScoreStyle, 'colored');
+  assert.equal(Settings.normalize({ nickScoreStyle: 'none' }).nickScoreStyle, 'none');
+  assert.equal(Settings.normalize({ nickScoreStyle: 'bogus' }).nickScoreStyle, 'minimal');
   assert.deepEqual(Settings.normalize({ dimMatched: true, showScores: false }).dimMatched, true);
   assert.deepEqual(Settings.normalize({ dimMatched: true, showScores: false }).showScores, false);
+});
+
+test('dimOpacity is inverted and nearly invisible at the minimum', () => {
+  assert.ok(Settings.dimOpacity(0) <= 0.05, 'minimum slider value is almost invisible');
+  assert.equal(Settings.dimOpacity(100), 1, 'maximum slider value is fully visible');
+  assert.ok(Settings.dimOpacity(30) < Settings.dimOpacity(70), 'opacity rises with the slider');
+  assert.equal(Settings.dimOpacity(-20), Settings.dimOpacity(0));
+  assert.equal(Settings.dimOpacity(200), 1);
 });
 
 test('localStorage fallback round-trips settings', async () => {

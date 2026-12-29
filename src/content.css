@@ -73,7 +73,7 @@ cg-board piece.lcp-hover-capturer-board {
 .lcp-nick-tray .lcp-piece.lcp-piece--hovered {
   z-index: 8;
   opacity: 1 !important;
-  filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 4px var(--lcp-hover));
+  filter: drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 4px var(--lcp-hover)) !important;
 }
 
 .lcp-panel .lcp-piece.lcp-hover-capturer-tray,
@@ -240,19 +240,34 @@ html.lcp-auto-width .round__app.lcp-host-round > .lcp-panel {
 }
 
 /* When captures live only under player names, keep a compact trigger button
-   (and the full-panel header with its settings button) reachable. */
-.lcp-panel.lcp-panel--compact.lcp-panel--trigger-only .lcp-compact-card {
-  display: none;
-}
-
-.lcp-panel.lcp-panel--compact.lcp-panel--trigger-only {
+   (only the settings gear) reachable. */
+.lcp-panel.lcp-panel--trigger-only {
   width: fit-content;
   min-width: 0;
 }
 
-.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-rows,
-.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-legend {
+.lcp-panel.lcp-panel--trigger-only .lcp-compact-card {
   display: none;
+}
+
+.lcp-panel.lcp-panel--trigger-only .lcp-compact-row {
+  width: fit-content;
+}
+
+.lcp-panel.lcp-panel--trigger-only .lcp-expand-btn,
+.lcp-panel.lcp-panel--trigger-only .lcp-collapse-btn {
+  display: none !important;
+}
+
+.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-rows,
+.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-legend,
+.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-title,
+.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-status {
+  display: none;
+}
+
+.lcp-panel:not(.lcp-panel--compact).lcp-panel--trigger-only .lcp-head {
+  margin-bottom: 0;
 }
 
 /* Icon buttons (expand / collapse) ---------------------------------------- */
@@ -546,7 +561,7 @@ html.lcp-auto-width .round__app.lcp-host-round > .lcp-panel {
   line-height: 1;
   text-align: center;
   background: none;
-  transition: opacity 0.18s ease, filter 0.18s ease, transform 0.18s ease;
+  transition: transform 0.18s ease;
 }
 
 /* Fourteen overlaps × 19.5px + the first 27px icon = 300px, so all 15
@@ -653,7 +668,8 @@ html:not(.lcp-classic-pieces) .lcp-piece__glyph {
   background-image: var(--lcp-icon);
 }
 
-/* Schematic two-tone icons (theme-aware colours, optional setting). */
+/* Schematic line-art icons (the same figurine shapes Lichess uses in its
+   move history), coloured with the active Lichess theme palette. */
 html.lcp-schematic-pieces .lcp-piece__glyph {
   color: transparent !important;
   font-size: 0 !important;
@@ -666,20 +682,19 @@ html.lcp-schematic-pieces .lcp-piece__glyph {
   width: 100%;
   height: 100%;
   overflow: visible;
-  stroke-width: 1.55;
-  stroke-linecap: round;
-  stroke-linejoin: round;
   pointer-events: none;
 }
 
 .lcp-piece--black .lcp-piece__schematic {
-  fill: var(--lcp-schematic-dark);
-  stroke: var(--lcp-schematic-light);
+  color: var(--lcp-schematic-dark);
+  filter: drop-shadow(0 0 0.35px var(--lcp-schematic-light))
+    drop-shadow(0 0 0.35px var(--lcp-schematic-light));
 }
 
 .lcp-piece--white .lcp-piece__schematic {
-  fill: var(--lcp-schematic-light);
-  stroke: var(--lcp-schematic-dark);
+  color: var(--lcp-schematic-light);
+  filter: drop-shadow(0 0 0.35px var(--lcp-schematic-dark))
+    drop-shadow(0 0 0.35px var(--lcp-schematic-dark));
 }
 
 /* Surplus / unmatched pieces: thick piece-shaped outline + tint, coloured by
@@ -784,12 +799,10 @@ html:not(.lcp-classic-pieces):not(.lcp-schematic-pieces) .lcp-nick-tray.lcp-has-
   }
 }
 
-.lcp-panel.lcp-dim-matched.lcp-has-surplus
-  .lcp-piece:not(.lcp-piece--surplus):not(.lcp-piece--last-move),
-.lcp-nick-tray.lcp-dim-matched.lcp-has-surplus
-  .lcp-piece:not(.lcp-piece--surplus):not(.lcp-piece--last-move) {
-  opacity: var(--lcp-dim-opacity, 0.46);
-  filter: saturate(0.5);
+.lcp-panel.lcp-dim-matched .lcp-piece--matched:not(.lcp-piece--last-move),
+.lcp-nick-tray.lcp-dim-matched .lcp-piece--matched:not(.lcp-piece--last-move) {
+  opacity: var(--lcp-dim-opacity, 0.62);
+  filter: saturate(0.55);
 }
 
 /* Captured pieces embedded under player nicknames -------------------------- */
@@ -829,16 +842,22 @@ html:not(.lcp-classic-pieces):not(.lcp-schematic-pieces) .lcp-nick-tray.lcp-has-
 .lcp-nick-tray {
   --lcp-accent: #ffc247;
   --lcp-tint: linear-gradient(135deg, #ffe08a 0%, #ffb000 100%);
+  --lcp-badge-bg: linear-gradient(135deg, #ffd873 0%, #f0a400 100%);
+  --lcp-badge-text: #2b1c00;
 }
 
 .lcp-nick-tray[data-advantage="enemy"] {
   --lcp-accent: #ff6b3d;
   --lcp-tint: linear-gradient(135deg, #ff9a5c 0%, #ff4433 100%);
+  --lcp-badge-bg: linear-gradient(135deg, #ff9a5c 0%, #ff4b38 100%);
+  --lcp-badge-text: #2b0b02;
 }
 
 .lcp-nick-tray[data-advantage="even"] {
   --lcp-accent: #b7cde4;
   --lcp-tint: linear-gradient(135deg, #e1edf8 0%, #8fb1d2 100%);
+  --lcp-badge-bg: rgba(255, 255, 255, 0.12);
+  --lcp-badge-text: #dbe6f2;
 }
 
 .ruser.lcp-has-nick-tray {
@@ -928,6 +947,17 @@ html.lcp-classic-pieces .lcp-nick-tray .lcp-piece__glyph {
   letter-spacing: 0.01em;
   background: rgba(127, 127, 127, 0.18);
   pointer-events: none;
+}
+
+.lcp-nick-score--colored {
+  color: var(--lcp-badge-text, #2b1c00);
+  background: var(--lcp-badge-bg, linear-gradient(135deg, #ffd873 0%, #f0a400 100%));
+  font-weight: 900;
+}
+
+html.lcp-color-lichess .lcp-nick-score--colored {
+  color: var(--lcp-badge-text, #2b1c00);
+  background: var(--lcp-accent);
 }
 
 /* Full-mode legend --------------------------------------------------------- */
@@ -1194,8 +1224,9 @@ html.lcp-color-lichess .lcp-capture-tip {
    -------------------------------------------------------------------------- */
 .lcp-panel.lcp-panel--compact {
   display: flex;
+  flex-direction: column;
   align-items: stretch;
-  gap: 4px;
+  gap: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -1206,6 +1237,27 @@ html.lcp-color-lichess .lcp-capture-tip {
   overflow: visible;
   align-self: stretch;
   justify-self: stretch;
+}
+
+.lcp-panel.lcp-panel--compact.lcp-settings-open,
+html.lcp-auto-width .lcp-panel.lcp-panel--compact.lcp-settings-open,
+html.lcp-auto-width .round__app.lcp-host-round > .lcp-panel.lcp-panel--compact.lcp-settings-open {
+  width: 100%;
+  max-width: 100%;
+}
+
+.lcp-compact-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.lcp-panel--compact .lcp-settings {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 7px;
 }
 
 .lcp-compact-card {
@@ -1318,7 +1370,7 @@ html.lcp-classic-pieces .lcp-panel--compact .lcp-piece__glyph {
   flex: 0 0 22px;
   width: 22px;
   min-width: 0;
-  gap: 0;
+  gap: 3px;
 }
 
 .lcp-compact-score {
@@ -1353,7 +1405,7 @@ html.lcp-classic-pieces .lcp-panel--compact .lcp-piece__glyph {
 
 .lcp-panel--compact .lcp-compact-side .lcp-icon-btn {
   width: 22px;
-  height: 24px;
+  height: 22px;
   color: #dbe5f0;
   background: #1a222d;
   border: 1px solid rgba(255, 255, 255, 0.16);

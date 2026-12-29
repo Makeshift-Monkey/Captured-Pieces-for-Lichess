@@ -461,7 +461,7 @@ html.lcp-classic-pieces .lcp-preview:not(.lcp-panel--compact) .lcp-piece__glyph 
   flex: 0 0 auto;
   min-width: 106px;
   max-width: 134px;
-  height: 22px;
+  height: 20px;
   padding: 0 4px;
   color: #e9eef5;
   font: inherit;

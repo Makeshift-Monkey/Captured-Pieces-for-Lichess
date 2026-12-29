@@ -63,12 +63,13 @@
           data-advantage="player"
           aria-hidden="true"
         >
+          <div class="lcp-compact-row">
           <div class="lcp-compact-card">
             <div class="lcp-compact-main">
               <div class="lcp-row lcp-row--white lcp-row--leading">
                 <span class="lcp-side-dot lcp-row-dot" aria-hidden="true"></span>
                 <div class="lcp-tray">
-                  <span class="lcp-piece lcp-piece--black lcp-piece--pawn"
+                  <span class="lcp-piece lcp-piece--black lcp-piece--pawn lcp-piece--matched"
                     ><span class="lcp-piece__glyph">♟</span></span
                   >
                   <span class="lcp-piece lcp-piece--black lcp-piece--pawn lcp-piece--surplus"
@@ -86,7 +87,7 @@
               <div class="lcp-row lcp-row--black lcp-row--trailing">
                 <span class="lcp-side-dot lcp-row-dot" aria-hidden="true"></span>
                 <div class="lcp-tray">
-                  <span class="lcp-piece lcp-piece--white lcp-piece--pawn"
+                  <span class="lcp-piece lcp-piece--white lcp-piece--pawn lcp-piece--matched"
                     ><span class="lcp-piece__glyph">♟</span></span
                   >
                   <span
@@ -99,6 +100,12 @@
           </div>
           <div class="lcp-compact-side">
             <span class="lcp-icon-btn lcp-preview-btn" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </span>
+            <span class="lcp-icon-btn lcp-preview-btn" aria-hidden="true">
               <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 <path
                   d="M3.2 5.7 8 10.5l4.8-4.8"
@@ -110,6 +117,7 @@
                 />
               </svg>
             </span>
+          </div>
           </div>
         </div>
 
@@ -156,7 +164,7 @@
                 <span class="lcp-row-score">+6</span>
               </div>
               <div class="lcp-tray">
-                <span class="lcp-piece lcp-piece--black lcp-piece--pawn"
+                <span class="lcp-piece lcp-piece--black lcp-piece--pawn lcp-piece--matched"
                   ><span class="lcp-piece__glyph">♟</span></span
                 >
                 <span class="lcp-piece lcp-piece--black lcp-piece--pawn lcp-piece--surplus"
@@ -176,7 +184,7 @@
                 <span class="lcp-row-label"><span class="lcp-side-dot"></span><span data-i18n="blackCaptured">Black captured</span></span>
               </div>
               <div class="lcp-tray">
-                <span class="lcp-piece lcp-piece--white lcp-piece--pawn"
+                <span class="lcp-piece lcp-piece--white lcp-piece--pawn lcp-piece--matched"
                   ><span class="lcp-piece__glyph">♟</span></span
                 >
                 <span
@@ -322,6 +330,18 @@
             <option value="rightLeft" data-i18n="positionRightLeft">Right + left names</option>
             <option value="namesLeft" data-i18n="positionNamesLeft">Names left + right</option>
             <option value="all" data-i18n="positionAll">Everywhere</option>
+          </select>
+        </label>
+
+        <label class="setting setting--select">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="nickScoreStyle">Score badge under names</span>
+            <span class="setting-desc" data-i18n="nickScoreStyleDesc">Colored gold/red or minimalist under nicknames</span>
+          </span>
+          <select class="settings-select" data-setting="nickScoreStyle" aria-label="Score badge under names" data-i18n-attr="aria-label:nickScoreStyle">
+            <option value="none" data-i18n="nickScoreNone">Hidden</option>
+            <option value="minimal" data-i18n="nickScoreMinimal">Minimalist</option>
+            <option value="colored" data-i18n="nickScoreColored">Gold / red</option>
           </select>
         </label>
 
