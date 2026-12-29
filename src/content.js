@@ -5,7 +5,8 @@
  *   - live / TV games (round grid)
  *   - analysis, game replay, studies and puzzles (tools column)
  *
- * The script has no network access and uses no background service worker.
+ * The script uses no background service worker; optional Elo labels read public
+ * ratings from same-origin lichess.org endpoints.
  */
 (function () {
   'use strict';
@@ -13,6 +14,7 @@
   const Logic = globalThis.LCPLogic;
   const Settings = globalThis.LCPSettings;
   const I18n = globalThis.LCPI18n;
+  const Elo = globalThis.LCPElo;
   const Schematic = globalThis.LCPSchematic;
   if (!Logic || !Settings) return;
 
@@ -36,6 +38,7 @@
     { key: 'highlightSurplus', labelKey: 'sHighlightSurplus' },
     { key: 'dimMatched', labelKey: 'sDimMatched' },
     { key: 'hideNative', labelKey: 'sHideNative' },
+    { key: 'showElo', labelKey: 'sShowElo' },
     { key: 'showScores', labelKey: 'sShowScores' },
     { key: 'showLegend', labelKey: 'sShowLegend' },
     { key: 'useLichessPieces', labelKey: 'sUseLichessPieces' },
@@ -74,6 +77,12 @@
       ]
     },
     {
+      key: 'eloMode',
+      labelKey: 'sEloMode',
+      dynamic: 'elo',
+      options: []
+    },
+    {
       key: 'colorScheme',
       labelKey: 'sColorScheme',
       options: [
@@ -91,29 +100,11 @@
       ]
     }
   ]);
-  const OUTLINE_FILTERS = `
-    <svg xmlns="http://www.w3.org/2000/svg" class="lcp-outline-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        ${outlineFilter('player', '#ffc247')}
-        ${outlineFilter('enemy', '#ff6b3d')}
-        ${outlineFilter('even', '#b7cde4')}
-      </defs>
-    </svg>`;
-
-  function outlineFilter(name, color) {
-    return `<filter id="lcp-outline-${name}" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="1.85" result="blur"/>
-      <feComponentTransfer in="blur" result="mask"><feFuncA type="linear" slope="18" intercept="-3.6"/></feComponentTransfer>
-      <feFlood flood-color="${color}" result="color"/>
-      <feComposite in="color" in2="mask" operator="in" result="outline"/>
-      <feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>`;
-  }
-
   function ensureOutlineFilters() {
     if (document.getElementById('lcp-outline-player')) return;
+    if (!Schematic || typeof Schematic.outlineFilters !== 'function') return;
     const holder = document.createElement('div');
-    holder.innerHTML = OUTLINE_FILTERS;
+    holder.innerHTML = Schematic.outlineFilters();
     const svg = holder.firstElementChild;
     if (svg) (document.body || document.documentElement).appendChild(svg);
   }
@@ -132,6 +123,11 @@
   let started = false;
   let captureTipEl = null;
   let lastStoredLang = null;
+  let eloProfileCache = new Map();
+  let eloProfilePromises = new Map();
+  let eloPrimaryProfile = null;
+  let eloPrimaryUsername = null;
+  let eloScanFrame = 0;
 
   /* ------------------------------------------------------------------ */
   /* Small helpers                                                       */
@@ -161,6 +157,191 @@
       glyph.classList.remove('lcp-piece__glyph--schematic');
       glyph.textContent = GLYPHS[role] || '';
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Player Elo next to the profile name in the site header              */
+  /* ------------------------------------------------------------------ */
+
+  function eloProfileNameElement() {
+    const el = document.getElementById('user_tag');
+    if (!el) return null;
+    return el.closest('#top, .site-buttons, .dasher') ? el : null;
+  }
+
+  function eloProfileNameText(el) {
+    if (!el) return '';
+    let text = '';
+    for (const node of el.childNodes) {
+      if (node.nodeType === 3) text += node.nodeValue || '';
+      else if (node.nodeType === 1 && !node.classList.contains('lcp-elo')) {
+        text += node.textContent || '';
+      }
+    }
+    return text.trim();
+  }
+
+  function setEloPrimaryProfile(username, profile) {
+    if (!profile || !username) return;
+    const key = username.toLowerCase();
+    if (eloPrimaryProfile && eloPrimaryUsername === key) return;
+    eloPrimaryUsername = key;
+    eloPrimaryProfile = profile;
+    if (Elo && typeof Elo.saveStoredProfile === 'function') {
+      Elo.saveStoredProfile(profile).catch(() => {});
+    }
+    refreshInlineEloSelects();
+  }
+
+  function fetchEloProfile(username) {
+    if (!Elo || !username) return Promise.resolve(null);
+    const key = username.toLowerCase();
+    const cached = eloProfileCache.get(key);
+    if (cached && cached.profile && Date.now() - cached.at < 10 * 60 * 1000) {
+      return Promise.resolve(cached.profile);
+    }
+    if (cached && !cached.profile && Date.now() - cached.at < 60 * 1000) {
+      return Promise.resolve(null);
+    }
+    if (eloProfilePromises.has(key)) return eloProfilePromises.get(key);
+
+    const encoded = encodeURIComponent(username);
+    const task = (async () => {
+      let user = null;
+      let games = [];
+      try {
+        const response = await fetch('/api/user/' + encoded, {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' }
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        user = await response.json();
+      } catch (_error) {
+        eloProfileCache.set(key, { profile: null, at: Date.now() });
+        return null;
+      }
+      try {
+        const response = await fetch(
+          '/api/games/user/' +
+            encoded +
+            '?max=10&rated=true&moves=false&clocks=false&evals=false&opening=false',
+          {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/x-ndjson' }
+          }
+        );
+        if (response.ok) {
+          const text = await response.text();
+          for (const line of text.split(/\r?\n/)) {
+            if (!line.trim()) continue;
+            try {
+              games.push(JSON.parse(line));
+            } catch (_error) {
+              /* skip malformed line */
+            }
+          }
+        }
+      } catch (_error) {
+        /* recent games are optional; perfs still work */
+      }
+      const profile = Elo.buildProfile(user, games);
+      if (!profile || !profile.username) {
+        eloProfileCache.set(key, { profile: null, at: Date.now() });
+        return null;
+      }
+      eloProfileCache.set(key, { profile: profile, at: Date.now() });
+      setEloPrimaryProfile(username, profile);
+      return profile;
+    })();
+
+    eloProfilePromises.set(key, task);
+    task
+      .catch(() => {})
+      .then(() => {
+        if (eloProfilePromises.get(key) === task) eloProfilePromises.delete(key);
+      });
+    return task;
+  }
+
+  function clearEloDecorations() {
+    document.querySelectorAll('.lcp-elo').forEach((el) => el.remove());
+  }
+
+  function applyEloToProfileName(el, profile) {
+    if (!el || !el.isConnected || !Elo) return;
+    const rating =
+      settings.enabled && settings.showElo && settings.eloMode !== 'none' && profile
+        ? Elo.displayFor(profile, settings.eloMode)
+        : null;
+    let span = el.querySelector(':scope > .lcp-elo');
+    if (!rating) {
+      if (span) span.remove();
+      return;
+    }
+    if (!span) {
+      span = document.createElement('span');
+      span.className = 'lcp-elo';
+      span.setAttribute('aria-hidden', 'true');
+    }
+    if (span.textContent !== rating) span.textContent = rating;
+    if (span.parentElement !== el) el.appendChild(span);
+  }
+
+  function refreshInlineEloSelects() {
+    if (!Elo || !binding || !binding.panel) return;
+    const selects = binding.panel.querySelectorAll('select[data-lcp-setting="eloMode"]');
+    if (!selects.length) return;
+    const options = Elo.options(eloPrimaryProfile, (key) => t(key));
+    const signature = options.map((option) => option.value + ':' + option.label).join('|');
+    for (const select of selects) {
+      if (select.dataset.lcpOptionsSig === signature) continue;
+      const current = select.value || settings.eloMode;
+      select.replaceChildren(
+        ...options.map((option) => {
+          const el = document.createElement('option');
+          el.value = option.value;
+          el.textContent = option.label;
+          return el;
+        })
+      );
+      select.dataset.lcpOptionsSig = signature;
+      select.value = current;
+    }
+  }
+
+  function updateEloNames() {
+    if (!Elo) return;
+    const active = !!(settings.enabled && settings.showElo && settings.eloMode !== 'none');
+    const target = eloProfileNameElement();
+    if (!active || !target) {
+      if (document.querySelector('.lcp-elo')) clearEloDecorations();
+      return;
+    }
+    const username = eloProfileNameText(target);
+    if (!username) return;
+    const key = username.toLowerCase();
+    const cached = eloProfileCache.get(key);
+    if (cached && cached.profile) {
+      setEloPrimaryProfile(username, cached.profile);
+      applyEloToProfileName(target, cached.profile);
+    } else {
+      applyEloToProfileName(target, null);
+      if ((!cached || Date.now() - cached.at > 60 * 1000) && !eloProfilePromises.has(key)) {
+        fetchEloProfile(username)
+          .then(() => scheduleEloScan())
+          .catch(() => {});
+      }
+    }
+    refreshInlineEloSelects();
+  }
+
+  function scheduleEloScan() {
+    if (!Elo || eloScanFrame) return;
+    eloScanFrame = requestAnimationFrame(() => {
+      eloScanFrame = 0;
+      if (!running) return;
+      updateEloNames();
+    });
   }
 
   function currentDimOpacity() {
@@ -852,6 +1033,10 @@
   function applySetting(key, value) {
     settings = Settings.normalize(Object.assign({}, settings, { [key]: value }));
     applyRootClasses();
+    if (Elo) {
+      if (settings.enabled && settings.showElo && settings.eloMode !== 'none') scheduleEloScan();
+      else clearEloDecorations();
+    }
     if (!settings.enabled) {
       stop();
       return;
@@ -972,11 +1157,18 @@
     select.className = 'lcp-settings-select';
     select.dataset.lcpSetting = item.key;
     select.setAttribute('aria-label', t(item.labelKey));
-    for (const [value, key] of item.options) {
+    const pairs =
+      item.dynamic === 'elo' && Elo
+        ? Elo.options(eloPrimaryProfile, (key) => t(key)).map((option) => [option.value, option.label])
+        : (item.options || []).map(([value, key]) => [value, t(key)]);
+    for (const [value, optionLabel] of pairs) {
       const option = document.createElement('option');
       option.value = value;
-      option.textContent = t(key);
+      option.textContent = optionLabel;
       select.append(option);
+    }
+    if (item.dynamic === 'elo' && Elo) {
+      select.dataset.lcpOptionsSig = pairs.map(([value, optionLabel]) => value + ':' + optionLabel).join('|');
     }
     select.addEventListener('change', () => applySetting(item.key, select.value));
     label.append(text, select);
@@ -1340,6 +1532,7 @@
     refs.black.row.classList.toggle('lcp-row--trailing', whiteLeads);
 
     if (refs.settings) {
+      if (Elo) refreshInlineEloSelects();
       refs.settings.querySelectorAll('[data-lcp-setting]').forEach((control) => {
         const key = control.dataset.lcpSetting;
         if (control.type === 'checkbox') control.checked = !!settings[key];
@@ -1915,6 +2108,7 @@
   function reconcile() {
     if (!running) return;
     syncLanguage();
+    if (Elo) scheduleEloScan();
 
     let target = null;
     try {
@@ -1987,6 +2181,10 @@
       !!(settings.schematicPieces && Schematic)
     );
     root.classList.toggle(
+      'lcp-show-elo',
+      !!(enabled && settings.showElo && settings.eloMode !== 'none')
+    );
+    root.classList.toggle(
       'lcp-classic-pieces',
       !settings.schematicPieces && (!settings.useLichessPieces || !pieceVarsPresent())
     );
@@ -2007,6 +2205,7 @@
     if (!docObserver) {
       docObserver = new MutationObserver(() => {
         if (!running) return;
+        if (Elo && settings.showElo) scheduleEloScan();
         if (!binding) {
           scheduleReconcile();
           return;
@@ -2050,6 +2249,11 @@
       cancelAnimationFrame(frame);
       frame = 0;
     }
+    if (eloScanFrame) {
+      cancelAnimationFrame(eloScanFrame);
+      eloScanFrame = 0;
+    }
+    if (Elo) clearEloDecorations();
     if (docObserver) docObserver.disconnect();
     if (rootObserver) rootObserver.disconnect();
     if (periodic) {
@@ -2064,6 +2268,10 @@
     settings = Settings.normalize(next);
     syncLanguage();
     applyRootClasses();
+    if (Elo) {
+      if (settings.enabled && settings.showElo && settings.eloMode !== 'none') scheduleEloScan();
+      else clearEloDecorations();
+    }
     if (!settings.enabled) {
       stop();
       return;

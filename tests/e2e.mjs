@@ -55,7 +55,9 @@ const DEFAULT_CONTROLS = {
   topMatchesBoard: true,
   compactDot: 'none',
   capturePosition: 'right',
-  pieceOrder: 'chronological'
+  pieceOrder: 'chronological',
+  showElo: false,
+  eloMode: 'recent'
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -312,6 +314,7 @@ async function readPanelState(page) {
             outlineFlood: filterEl
               ? filterEl.querySelector('feFlood')?.getAttribute('flood-color') || ''
               : '',
+            outlineOffsets: filterEl ? filterEl.querySelectorAll('feOffset').length : 0,
             outlineBlur: filterEl
               ? filterEl.querySelector('feGaussianBlur')?.getAttribute('stdDeviation') || ''
               : '',
@@ -670,10 +673,17 @@ function buildFixtureHtml(scenarios) {
   r7lv dv2x { display: block; }
   r7lv ukxz { display: inline-block; width: 22px; color: #8a94a3; }
   r7lv aux8 { display: inline-block; width: 44px; }
+  .ruser a.user-link { color: inherit; text-decoration: none; }
+  .ruser rating { margin-left: 4px; font-weight: 500; opacity: 0.75; }
+  #top { position: fixed; top: 0; left: 0; right: 0; height: 44px; display: flex; align-items: center; justify-content: flex-end; padding: 0 24px; background: #262421; color: #d6d6d6; border-bottom: 1px solid #3c3934; z-index: 1000; }
+  #top .site-buttons, #top .dasher { display: flex; align-items: center; }
+  #user_tag { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: 18px "Segoe UI", Arial, sans-serif; cursor: pointer; }
+  #user_tag::after { content: ""; display: inline-block; width: 18px; height: 18px; margin-left: 8px; border: 2px solid #d0d0d0; border-radius: 50%; vertical-align: -3px; opacity: 0.9; }
   .fail-note { position: fixed; left: 10px; bottom: 10px; font: 12px monospace; color: #666; }
 </style>
 </head>
 <body>
+<header id="top"><div class="site-buttons"><div class="dasher"><button id="user_tag" class="toggle link" type="button">RagingMonkeyGS</button><div id="dasher_app" class="dropdown"></div></div></div></header>
 <main class="round">
   <div class="round__app variant-standard">
     <div class="round__app__board main-board">
@@ -681,9 +691,9 @@ function buildFixtureHtml(scenarios) {
     </div>
     <div class="material material-top" id="matTop"></div>
     <div class="rclock rclock-top">00:30</div>
-    <div class="ruser ruser-top">White player</div>
+    <div class="ruser ruser-top"><a class="user-link ulpt" href="/@/FixtureWhite">White player</a><rating>1700</rating></div>
     <r7lv><dv2x id="moves"></dv2x></r7lv>
-    <div class="ruser ruser-bottom">Black player</div>
+    <div class="ruser ruser-bottom"><a class="user-link ulpt" href="/@/FixtureBlack">Black player</a><rating>1800</rating></div>
     <div class="rclock rclock-bottom">00:30</div>
     <div class="material material-bottom" id="matBottom"></div>
   </div>
@@ -991,7 +1001,11 @@ function assertSurplusOutline(state, contextLabel, relation, { imageMode = false
     ACCENTS[relation],
     `${contextLabel}: SVG outline flood colour matches accent ${ACCENTS[relation]}`
   );
-  assert.ok(Number(s.outlineBlur) > 0, `${contextLabel}: SVG outline filter is dilation-based (blur + threshold)`);
+  assert.ok(
+    s.outlineOffsets >= 12,
+    `${contextLabel}: SVG outline filter uses multi-direction offset dilation (${s.outlineOffsets} offsets)`
+  );
+  assert.equal(s.outlineBlur, '', `${contextLabel}: SVG outline filter has no blurred threshold`);
   if (imageMode) {
     assert.notEqual(s.afterContent, 'none', `${contextLabel}: tint overlay exists in image mode`);
     assert.match(s.afterBg, /linear-gradient/, `${contextLabel}: tint overlay is a colour gradient`);
@@ -1028,6 +1042,35 @@ async function main() {
   const fixtureHtml = buildFixtureHtml(fixtureScenarios);
   await context.route('https://lichess.org/__lcp-fixture__*', (route) =>
     route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fixtureHtml })
+  );
+  const fixtureProfiles = {
+    RagingMonkeyGS: {
+      username: 'RagingMonkeyGS',
+      perfs: {
+        bullet: { games: 12, rating: 812 },
+        blitz: { games: 40, rating: 695 },
+        rapid: { games: 0, rating: 1500 },
+        chess960: { games: 2, rating: 1600 }
+      }
+    }
+  };
+  const fixtureRecent = {
+    RagingMonkeyGS: [{ perf: 'blitz' }, { perf: 'bullet' }, { perf: 'blitz' }]
+  };
+  await context.route(
+    /^https:\/\/lichess\.org\/api\/(?:user|games\/user)\/RagingMonkeyGS/,
+    (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.startsWith('/api/games/user/')) {
+        const body = fixtureRecent.RagingMonkeyGS.map((game) => JSON.stringify(game)).join('\n') + '\n';
+        return route.fulfill({ status: 200, contentType: 'application/x-ndjson', body });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(fixtureProfiles.RagingMonkeyGS)
+      });
+    }
   );
 
   const pageErrors = [];
@@ -1206,6 +1249,116 @@ async function main() {
     );
     assertSurplusOutline(state, 'main (player leads, classic)', 'player', { imageMode: false });
     assertLatestMarkers(state, 'main final');
+
+    // Player Elo: only the signed-in profile name in the site header gets
+    // the rating; player rows keep their native names/ratings untouched.
+    await setToggle('showElo', true);
+    await page.waitForFunction(
+      () => {
+        const tag = document.getElementById('user_tag');
+        const elo = tag && tag.querySelector('.lcp-elo');
+        return elo && elo.textContent === ' (695)';
+      },
+      null,
+      { timeout: 6000 }
+    );
+    const eloState = await page.evaluate(() => {
+      const tag = document.getElementById('user_tag');
+      return {
+        tagText: tag.textContent,
+        eloText: tag.querySelector('.lcp-elo')?.textContent,
+        ruserElo: document.querySelectorAll('.ruser .lcp-elo').length,
+        topRuserText: document.querySelector('.ruser-top a.user-link').textContent,
+        bottomRuserText: document.querySelector('.ruser-bottom a.user-link').textContent,
+        topRatingDisplay: getComputedStyle(document.querySelector('.ruser-top rating')).display,
+        bottomRatingDisplay: getComputedStyle(document.querySelector('.ruser-bottom rating')).display
+      };
+    });
+    assert.equal(eloState.tagText, 'RagingMonkeyGS (695)', 'recent Elo is appended to the header profile name');
+    assert.equal(eloState.eloText, ' (695)', 'header profile Elo uses the recent mode rating');
+    assert.equal(eloState.ruserElo, 0, 'player rows do not get Elo suffixes');
+    assert.equal(eloState.topRuserText, 'White player', 'player row names stay untouched');
+    assert.equal(eloState.bottomRuserText, 'Black player', 'player row names stay untouched');
+    assert.notEqual(eloState.topRatingDisplay, 'none', 'native player row rating stays visible');
+    assert.notEqual(eloState.bottomRatingDisplay, 'none', 'native player row rating stays visible');
+    await popup.waitForFunction(
+      () => {
+        const select = document.getElementById('eloModeSelect');
+        return (
+          select &&
+          [...select.options].some((option) => option.textContent === 'Recent 3+2 (695)')
+        );
+      },
+      null,
+      { timeout: 5000 }
+    );
+    const eloOptions = await popup.evaluate(() =>
+      [...document.querySelectorAll('#eloModeSelect option')].map((option) => [
+        option.value,
+        option.textContent
+      ])
+    );
+    assert.deepEqual(eloOptions[0], ['none', 'None'], 'first Elo option is None');
+    assert.deepEqual(eloOptions[1], ['recent', 'Recent 3+2 (695)'], 'second Elo option is recent');
+    assert.ok(
+      eloOptions.some(([value, label]) => value === 'blitz' && label === '3+2 (695)'),
+      'Blitz option shows the current rating'
+    );
+    assert.ok(
+      eloOptions.some(([value, label]) => value === 'rapid' && label === '10+0 (?)'),
+      'unrated mode option shows (?)'
+    );
+    assert.ok(
+      eloOptions.some(([value, label]) => value === 'chess960' && label === '960 (1600)'),
+      'variant option shows its rating'
+    );
+
+    await setToggle('eloMode', 'rapid');
+    await page.waitForFunction(
+      () => {
+        const tag = document.getElementById('user_tag');
+        const elo = tag && tag.querySelector('.lcp-elo');
+        return elo && elo.textContent === ' (?)';
+      },
+      null,
+      { timeout: 5000 }
+    );
+    const rapidElo = await page.evaluate(() => ({
+      tagText: document.getElementById('user_tag').textContent,
+      eloText: document.querySelector('#user_tag .lcp-elo')?.textContent
+    }));
+    assert.equal(rapidElo.eloText, ' (?)', 'unrated profile in chosen mode shows (?)');
+    assert.equal(rapidElo.tagText, 'RagingMonkeyGS (?)', 'header profile name shows unrated marker');
+
+    await setToggle('eloMode', 'none');
+    await page.waitForFunction(() => !document.querySelector('.lcp-elo'), null, {
+      timeout: 5000
+    });
+    const noneElo = await page.evaluate(() => ({
+      tagText: document.getElementById('user_tag').textContent,
+      spans: document.querySelectorAll('.lcp-elo').length,
+      topRatingDisplay: getComputedStyle(document.querySelector('.ruser-top rating')).display
+    }));
+    assert.equal(noneElo.spans, 0, 'None option adds no Elo');
+    assert.equal(noneElo.tagText, 'RagingMonkeyGS', 'None option restores the profile name');
+    assert.notEqual(noneElo.topRatingDisplay, 'none', 'native player row rating remains visible');
+
+    await setToggle('eloMode', 'recent');
+    await page.waitForFunction(
+      () => document.querySelector('#user_tag .lcp-elo')?.textContent === ' (695)',
+      null,
+      { timeout: 5000 }
+    );
+    await setToggle('showElo', false);
+    await page.waitForFunction(() => !document.querySelector('.lcp-elo'), null, {
+      timeout: 5000
+    });
+    assert.equal(
+      await popupValue('eloMode'),
+      'recent',
+      'Elo mode returns to recent default'
+    );
+
     const noNativeTitle = await page.evaluate(() =>
       [...document.querySelectorAll('.lcp-piece')].every((el) => !el.hasAttribute('title'))
     );
@@ -1485,14 +1638,85 @@ async function main() {
         (svg) => ({
           viewBox: svg.getAttribute('viewBox'),
           paths: svg.querySelectorAll('path').length,
-          d: svg.querySelector('path')?.getAttribute('d')?.length || 0
+          bodies: svg.querySelectorAll('.lcp-piece__schematic-body').length,
+          lines: svg.querySelectorAll('.lcp-piece__schematic-line').length,
+          d: svg.querySelectorAll('path')[0]?.getAttribute('d')?.length || 0,
+          lineD: svg.querySelectorAll('path')[1]?.getAttribute('d')?.length || 0
         })
       )
     );
     assert.ok(schematicInfo.length > 0, 'captured pieces use schematic SVG glyphs');
     assert.ok(
-      schematicInfo.every((item) => item.viewBox === '0 0 1533 1760' && item.paths === 1 && item.d > 100),
-      'schematic glyphs use the Lichess line-art figurine paths'
+      schematicInfo.every(
+        (item) =>
+          item.viewBox === '0 0 1533 1760' &&
+          item.paths === 2 &&
+          item.bodies === 1 &&
+          item.lines === 1 &&
+          item.d > 100 &&
+          item.lineD > 100
+      ),
+      'schematic glyphs use a body silhouette plus the Lichess line-art paths'
+    );
+    const schematicSurplus = await page.evaluate(() => {
+      const panel = document.querySelector('.lcp-panel');
+      const read = (selector) => {
+        const glyph = panel.querySelector(selector);
+        if (!glyph) return null;
+        const svg = glyph.querySelector('svg.lcp-piece__schematic');
+        if (!svg) return null;
+        const body = svg.querySelector('.lcp-piece__schematic-body');
+        const line = svg.querySelector('.lcp-piece__schematic-line');
+        const glyphStyle = getComputedStyle(glyph);
+        const svgStyle = getComputedStyle(svg);
+        const bodyStyle = getComputedStyle(body);
+        const lineStyle = getComputedStyle(line);
+        return {
+          glyphFilter: glyphStyle.filter,
+          svgFilter: svgStyle.filter,
+          bodyFill: bodyStyle.fill,
+          lineFill: lineStyle.fill,
+          lineStroke: lineStyle.stroke
+        };
+      };
+      return {
+        accent: getComputedStyle(panel).getPropertyValue('--lcp-accent').trim(),
+        white: read('.lcp-piece--white.lcp-piece--surplus .lcp-piece__glyph'),
+        black: read('.lcp-piece--black.lcp-piece--surplus .lcp-piece__glyph')
+      };
+    });
+    assert.ok(schematicSurplus.white && schematicSurplus.black, 'both surplus colours are present');
+    assert.equal(
+      schematicSurplus.white.glyphFilter,
+      'none',
+      'schematic surplus pieces do not get an added outline filter'
+    );
+    assert.equal(
+      schematicSurplus.black.glyphFilter,
+      'none',
+      'schematic surplus pieces do not get an added outline filter'
+    );
+    assert.equal(schematicSurplus.white.svgFilter, 'none', 'schematic pieces have no drop-shadow outline');
+    assert.equal(schematicSurplus.black.svgFilter, 'none', 'schematic pieces have no drop-shadow outline');
+    assert.equal(
+      schematicSurplus.white.bodyFill,
+      'rgb(255, 194, 71)',
+      'schematic surplus replaces the grey body of white pieces with the accent'
+    );
+    assert.equal(
+      schematicSurplus.white.lineStroke,
+      'rgb(51, 51, 51)',
+      'schematic white pieces keep their black lines when highlighted'
+    );
+    assert.equal(
+      schematicSurplus.black.bodyFill,
+      'rgb(51, 51, 51)',
+      'schematic black pieces keep their black body when highlighted'
+    );
+    assert.equal(
+      schematicSurplus.black.lineFill,
+      'rgb(255, 194, 71)',
+      'schematic surplus replaces the grey lines of black pieces with the accent'
     );
 
     // Dim matched captures: inverted slider, min is nearly invisible, and no

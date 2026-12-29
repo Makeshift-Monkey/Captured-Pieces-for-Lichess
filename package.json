@@ -1,6 +1,6 @@
 {
   "name": "captured-pieces-for-lichess",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "See every captured piece in order on lichess.org - compact tray, last-capture dot, gold/red material lead outlines.",
   "license": "MIT",

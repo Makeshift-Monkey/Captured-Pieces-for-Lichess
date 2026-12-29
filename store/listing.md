@@ -4,8 +4,8 @@ Prepared for **Microsoft Edge Add-ons** (first) and **Google Chrome Web Store**
 (second). Copy the fields below into the Partner Center / Developer Dashboard.
 
 - **Project:** Captured Pieces for Lichess
-- **Version:** 1.3.0
-- **Package:** `dist/captured-pieces-for-lichess-v1.3.0.zip` (manifest at ZIP root)
+- **Version:** 1.4.0
+- **Package:** `dist/captured-pieces-for-lichess-v1.4.0.zip` (manifest at ZIP root)
 - **Publisher:** Makeshift Monkey
 - **GitHub:** <https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess>
 - **Homepage:** <https://makeshift-monkey.github.io/Captured-Pieces-for-Lichess/>
@@ -55,8 +55,10 @@ See `store/detailed-description.txt` (250–10,000 characters).
   collected by the developer.
 - **Content script access to `https://lichess.org/*`:** Runs only on
   lichess.org to read the local board/move-list DOM and inject the
-  captured-pieces tray. It performs only local DOM processing. No network
-  requests are made by the extension.
+  captured-pieces tray. It performs only local DOM processing and, when the
+  optional profile-Elo setting is enabled, reads the signed-in user's public
+  ratings from same-origin lichess.org endpoints. No third-party network
+  requests are made.
 - **Host permissions:** None beyond the content script match pattern.
 - **Remote code:** No.
 - **Data collection / sale / transfer:** No personal data is collected, sold,
@@ -79,9 +81,11 @@ See `store/detailed-description.txt` (250–10,000 characters).
 > lichess.org (live games, TV, analysis, replays, studies, puzzles).
 >
 > The extension is local-only: no background worker, no analytics, no remote
-> code, no fetch/XHR/WebSocket calls, and no third-party servers. It only uses
-> the `storage` permission for display preferences and a content script scoped
-> to `https://lichess.org/*`. All code and assets are included in the package.
+> code, and no third-party servers or requests. It only uses the `storage`
+> permission for display preferences and a content script scoped to
+> `https://lichess.org/*`. Optional profile Elo reads public ratings from
+> same-origin lichess.org endpoints; all code and assets are included in the
+> package.
 >
 > The icon is an adaptation of the open-source cburnett knight piece from
 > Lichess, credited in `THIRD-PARTY-NOTICES.md`; it is not the Lichess logo and
@@ -106,7 +110,7 @@ See `store/detailed-description.txt` (250–10,000 characters).
 | Screenshot 5 — Lichess TV, puzzle, mobile | 1280×800 | `store/screenshot-5-1280x800.png` |
 | Small promotional tile | 440×280 | `store/small-promo-440x280.png` |
 | Large promotional tile / marquee | 1400×560 | `store/large-promo-1400x560.png` |
-| Extension package | ZIP | `dist/captured-pieces-for-lichess-v1.3.0.zip` |
+| Extension package | ZIP | `dist/captured-pieces-for-lichess-v1.4.0.zip` |
 
 ## Store links (fill in after approval)
 

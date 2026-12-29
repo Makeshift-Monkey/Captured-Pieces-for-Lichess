@@ -8,32 +8,6 @@
     <link rel="stylesheet" href="src/popup.css" />
   </head>
   <body>
-    <!-- Clean uniform piece outlines for the preview (same filters the content script injects on Lichess). -->
-    <svg xmlns="http://www.w3.org/2000/svg" class="lcp-outline-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        <filter id="lcp-outline-player" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="1.85" result="blur" />
-          <feComponentTransfer in="blur" result="mask"><feFuncA type="linear" slope="18" intercept="-3.6" /></feComponentTransfer>
-          <feFlood flood-color="#ffc247" result="color" />
-          <feComposite in="color" in2="mask" operator="in" result="outline" />
-          <feMerge><feMergeNode in="outline" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-        <filter id="lcp-outline-enemy" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="1.85" result="blur" />
-          <feComponentTransfer in="blur" result="mask"><feFuncA type="linear" slope="18" intercept="-3.6" /></feComponentTransfer>
-          <feFlood flood-color="#ff6b3d" result="color" />
-          <feComposite in="color" in2="mask" operator="in" result="outline" />
-          <feMerge><feMergeNode in="outline" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-        <filter id="lcp-outline-even" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
-          <feGaussianBlur in="SourceAlpha" stdDeviation="1.85" result="blur" />
-          <feComponentTransfer in="blur" result="mask"><feFuncA type="linear" slope="18" intercept="-3.6" /></feComponentTransfer>
-          <feFlood flood-color="#b7cde4" result="color" />
-          <feComposite in="color" in2="mask" operator="in" result="outline" />
-          <feMerge><feMergeNode in="outline" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-      </defs>
-    </svg>
 
     <div class="popup">
       <header class="hero">
@@ -220,6 +194,28 @@
             <input type="checkbox" data-setting="hideNative" aria-label="Hide Lichess material markers" data-i18n-attr="aria-label:hideNative" />
             <span class="switch-track"></span>
           </span>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="showElo">Show profile Elo</span>
+            <span class="setting-desc" data-i18n="showEloDesc">Add rating to your profile name</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="showElo" aria-label="Show profile Elo" data-i18n-attr="aria-label:showElo" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting setting--select setting--select-elo">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="eloMode">Elo mode</span>
+            <span class="setting-desc" data-i18n="eloModeDesc">Which rating to show</span>
+          </span>
+          <select class="settings-select" id="eloModeSelect" data-setting="eloMode" aria-label="Elo mode" data-i18n-attr="aria-label:eloMode">
+            <option value="none" data-i18n="eloModeNone">None</option>
+            <option value="recent" data-i18n="eloModeRecent">Recent</option>
+          </select>
         </label>
 
         <div class="section-label" data-i18n="sectionTray">Tray appearance</div>
@@ -417,6 +413,7 @@
     </div>
 
     <script src="src/i18n.js"></script>
+    <script src="src/elo.js"></script>
     <script src="src/schematic.js"></script>
     <script src="src/settings.js"></script>
     <script src="src/popup.js"></script>

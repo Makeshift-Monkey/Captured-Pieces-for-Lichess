@@ -9,8 +9,14 @@ html {
   --lcp-hover: #4c9aff;
   --lcp-hover-soft: rgba(76, 154, 255, 0.26);
   --lcp-hover-square: rgba(76, 154, 255, 0.42);
-  --lcp-schematic-light: #d6e0ec;
-  --lcp-schematic-dark: #11161d;
+  --lcp-schematic-grey: #d6e0ec;
+  --lcp-schematic-black: #11161d;
+}
+
+/* Player Elo appended to the top-bar profile name by the content script. */
+.lcp-elo {
+  font-weight: inherit;
+  white-space: nowrap;
 }
 
 html.lcp-color-lichess {
@@ -20,13 +26,13 @@ html.lcp-color-lichess {
 }
 
 html.lcp-color-lichess.lcp-scheme-dark {
-  --lcp-schematic-light: var(--c-font-dim, #949494);
-  --lcp-schematic-dark: var(--c-bg-box, #1b1a18);
+  --lcp-schematic-grey: var(--c-font, #bababa);
+  --lcp-schematic-black: #000000;
 }
 
 html.lcp-color-lichess.lcp-scheme-light {
-  --lcp-schematic-light: var(--c-bg-zebra2, #ecebeb);
-  --lcp-schematic-dark: var(--c-font-clear, #333333);
+  --lcp-schematic-grey: var(--c-font-dim, #787878);
+  --lcp-schematic-black: var(--c-font-clear, #333333);
 }
 
 /* Lichess color scheme: give dark-theme black pieces and light-theme white
@@ -677,6 +683,9 @@ html.lcp-schematic-pieces .lcp-piece__glyph {
   background-image: none !important;
 }
 
+/* Schematic two-tone icons: every piece has a filled body and line art,
+   coloured with two theme palette values. White pieces are grey-bodied with
+   black lines; black pieces are black-bodied with grey lines. */
 .lcp-piece__schematic {
   display: block;
   width: 100%;
@@ -686,15 +695,27 @@ html.lcp-schematic-pieces .lcp-piece__glyph {
 }
 
 .lcp-piece--black .lcp-piece__schematic {
-  color: var(--lcp-schematic-dark);
-  filter: drop-shadow(0 0 0.35px var(--lcp-schematic-light))
-    drop-shadow(0 0 0.35px var(--lcp-schematic-light));
+  --lcp-schematic-body: var(--lcp-schematic-black);
+  --lcp-schematic-line: var(--lcp-schematic-grey);
 }
 
 .lcp-piece--white .lcp-piece__schematic {
-  color: var(--lcp-schematic-light);
-  filter: drop-shadow(0 0 0.35px var(--lcp-schematic-dark))
-    drop-shadow(0 0 0.35px var(--lcp-schematic-dark));
+  --lcp-schematic-body: var(--lcp-schematic-grey);
+  --lcp-schematic-line: var(--lcp-schematic-black);
+}
+
+.lcp-piece__schematic-body {
+  fill: var(--lcp-schematic-body);
+}
+
+.lcp-piece__schematic-line {
+  fill: var(--lcp-schematic-line);
+  stroke: none;
+}
+
+.lcp-piece__schematic-line--stroke {
+  fill: none;
+  stroke: var(--lcp-schematic-line);
 }
 
 /* Surplus / unmatched pieces: thick piece-shaped outline + tint, coloured by
@@ -703,10 +724,10 @@ html.lcp-schematic-pieces .lcp-piece__glyph {
   z-index: 3;
 }
 
-/* Each accent uses a real SVG morphology-style filter (blur + threshold +
-   flood + composite): the alpha silhouette is expanded uniformly in every
-   direction, giving a clean Photoshop-like outside stroke with rounded corners
-   and the same thickness on every side. */
+/* Each accent uses an offset-union SVG filter (alpha silhouette + 16 shifted
+   copies around a circle, flood + composite): the outline is a true uniform
+   dilation around the contour, giving a Photoshop-like outside stroke with the
+   same thickness everywhere, including tiny spikes, blobs and thin gaps. */
 .lcp-panel.lcp-has-surplus[data-advantage="player"] .lcp-piece--surplus .lcp-piece__glyph,
 .lcp-nick-tray.lcp-has-surplus[data-advantage="player"] .lcp-piece--surplus .lcp-piece__glyph {
   filter: url(#lcp-outline-player);
@@ -720,6 +741,18 @@ html.lcp-schematic-pieces .lcp-piece__glyph {
 .lcp-panel.lcp-has-surplus[data-advantage="even"] .lcp-piece--surplus .lcp-piece__glyph,
 .lcp-nick-tray.lcp-has-surplus[data-advantage="even"] .lcp-piece--surplus .lcp-piece__glyph {
   filter: url(#lcp-outline-even);
+}
+
+/* Schematic figures use the accent instead of an added outline: swap the grey
+   palette colour for yellow/red (white-piece body, black-piece lines). */
+html.lcp-schematic-pieces .lcp-panel.lcp-has-surplus .lcp-piece--surplus .lcp-piece__glyph,
+html.lcp-schematic-pieces .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus .lcp-piece__glyph {
+  filter: none;
+}
+
+html.lcp-schematic-pieces .lcp-panel.lcp-has-surplus .lcp-piece--surplus .lcp-piece__schematic,
+html.lcp-schematic-pieces .lcp-nick-tray.lcp-has-surplus .lcp-piece--surplus .lcp-piece__schematic {
+  --lcp-schematic-grey: var(--lcp-accent);
 }
 
 html.lcp-classic-pieces .lcp-panel.lcp-has-surplus .lcp-piece--surplus.lcp-piece--white .lcp-piece__glyph,

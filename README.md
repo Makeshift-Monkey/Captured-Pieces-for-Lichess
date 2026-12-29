@@ -64,7 +64,8 @@ I checked the official site and the main existing enhancement options before bui
   - **Compact row colour dots**: none, inside the row's top-left corner, or Lichess-style just left of the row.
   - **Dim matched captures**: when enabled, the half-row label itself becomes a draggable visibility slider for matched pieces. The slider is inverted: the minimum (left) is almost invisible and the maximum (right) is fully visible. Matched pieces dim even when there is no material lead; surplus pieces and the overall last capture stay fully visible. Dragging updates in place without rebuilding the pieces.
   - **Piece order**: chronological, or Chess.com-style grouping by type (pawns, bishops, knights, rooks, queens) with identical pieces tightly stacked.
-  - **Schematic piece icons**: optional line-art figurines matching the shapes Lichess uses in its move history, including a matching outline pawn. Coloured with the active Lichess theme palette (dark and light themes supported).
+  - **Schematic piece icons**: optional two-tone filled figurines matching the shapes Lichess uses in its move history, including a matching outlined pawn. Each icon has a filled body plus line art: white pieces are grey-bodied with black lines; black pieces are black-bodied with grey lines. Material-lead highlighting swaps the grey palette colour for gold/red without adding outlines.
+  - **Profile Elo**: optionally append your Lichess rating to your profile name in the top bar (for example `RagingMonkeyGS (695)`). The dropdown offers **None**, **Recent** (recently most-played mode), or any Elo-able Lichess mode, with each option showing its current rating or `(?)` for unrated.
   - **Interface language** follows the Lichess language setting automatically (20 major Lichess languages; unsupported languages fall back to English).
 - The chosen mode, alignment and color scheme are saved and synced across tabs; expanding/collapsing on the page also updates the open popup.
 
@@ -160,15 +161,18 @@ I checked the official site and the main existing enhancement options before bui
   </tr>
   <tr>
     <td><img src="docs/screenshots/game-full.png" alt="Expanded tray on the same finished game"><br><sub>Full mode adds labels, legend, settings gear and a collapse button.</sub></td>
-    <td><img src="docs/screenshots/game-schematic.png" alt="Schematic line-art figurines in the tray"><br><sub>Schematic piece icons matching the Lichess move-history figurines.</sub></td>
+    <td><img src="docs/screenshots/game-schematic.png" alt="Two-tone schematic figurines in the tray"><br><sub>Schematic piece icons: filled body + lines, with palette-swapped lead highlighting.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/nicknames.png" alt="Captured pieces under player nicknames with colored score badge"><br><sub>Captures under player names with the optional gold/red score badge.</sub></td>
     <td><img src="docs/screenshots/mobile.png" alt="Compact tray above the board in a narrow/mobile layout" width="300"><br><sub>Narrow/mobile portrait layout (dark theme).</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/popup.png" alt="Extension popup with compact preview and settings" width="320"><br><sub>Popup: compact preview, all settings and reset.</sub></td>
+    <td><img src="docs/screenshots/popup.png" alt="Extension popup with compact preview and settings" width="320"><br><sub>Popup: compact preview, all settings including profile Elo, and reset.</sub></td>
     <td><img src="docs/screenshots/popup-full.png" alt="Extension popup with full preview" width="320"><br><sub>Turning compact mode off previews the full tray.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/elo-profile.png" alt="Profile Elo setting and top-bar profile name"><br><sub>Optional profile Elo: choose recent or any mode in the popup; the rating is appended to the top-bar profile name only.</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/tv.png" alt="Compact tray on Lichess TV in dark theme"><br><sub>Live TV: two rows replace the native material area.</sub></td>
@@ -194,7 +198,7 @@ The extension is Manifest V3 and needs Chromium 111 or newer. Store listings are
 
 - **Microsoft Edge Add-ons:** free listing, pending certification. Link will be added here once approved.
 - **Google Chrome Web Store:** one-time registration required; Edge Add-ons listings cannot be installed in Chrome. Until the Chrome listing is live, use the GitHub release ZIP with “Load unpacked” below (or Edge, which can also install from the Chrome Web Store once that listing exists).
-- **GitHub Releases:** download `captured-pieces-for-lichess-v1.3.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
+- **GitHub Releases:** download `captured-pieces-for-lichess-v1.4.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
 
 ### Microsoft Edge (store)
 
@@ -202,7 +206,7 @@ Once the Edge Add-ons listing is live, open its page in Microsoft Edge and click
 
 ### Microsoft Edge (developer / unpacked)
 
-1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.3.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
+1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.4.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
 2. Open **`edge://extensions`** in Edge.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json` (for this workspace: `L:\projects\web\lichess`).
@@ -235,6 +239,8 @@ Once the Chrome Web Store listing is live, open its page in Chrome and click **A
 | --- | --- | --- |
 | **Enabled** (header switch) | On | Master switch. Off removes the tray and restores Lichess's normal material markers. |
 | **Hide Lichess material markers** | On | Hides the native abbreviated material display while the tray is active. Turn off to keep both; the tray gets its own row above the native markers. |
+| **Show profile Elo** | Off | Appends the chosen Lichess rating to the signed-in profile name in the top bar (for example `RagingMonkeyGS (695)` or `RagingMonkeyGS (?)` when unrated). |
+| **Elo mode** | Recent | Dropdown with **None**, **Recent** (recently most-played mode) and every Elo-able Lichess perf, each option showing the current rating for that mode. |
 | **Compact tray** | On | Two slim rows with no header/labels/legend; unfold from the outside chevron for the full panel. Off shows the full panel directly. |
 | **Newest capture on the right** | On | Oldest → newest, left → right. Off: newest → oldest, left → right. |
 | **Align captured pieces left** | On | Left-aligns the captured strips inside their rows independently of capture order; off right-aligns them. |
@@ -245,7 +251,7 @@ Once the Chrome Web Store listing is live, open its page in Chrome and click **A
 | **Score badge under names** | Minimalist | Independent nickname-tray score badge: **Hidden**, **Minimalist** (subtle grey) or **Gold / red** (colored by who leads relative to you). Independent of the row score badges. |
 | **Compact row color dots** | None | Compact-mode player-colour dot: none, inside the row, or left of the row. |
 | **Match my Lichess piece set** | On | Uses the same SVG pieces as the board through Lichess's `---white-*` / `---black-*` CSS variables. Off uses Unicode pieces. |
-| **Schematic piece icons** | Off | Line-art figurines matching Lichess's move-history figurines (plus outline pawn), colored by the active Lichess theme. |
+| **Schematic piece icons** | Off | Two-tone figurines matching Lichess's move-history shapes (plus outline pawn): filled body + line art. White pieces are grey-bodied with black lines; black pieces are black-bodied with grey lines, and material-lead highlighting swaps the grey palette colour for gold/red without adding outlines. |
 | **Row score badges** | On | Full mode only: shows the colored `+N` badge on the leading row. The header pill and compact row badge are always shown. |
 | **Show legend** | On | Full mode only: shows the outline and red-dot explanations under the rows. |
 
@@ -278,11 +284,12 @@ The extension deliberately avoids relying on Lichess's material display or priva
 2. **Chronological capture order** comes from replaying the active SAN line (Lichess's move list) in `src/logic.js`. The replay resolves pawn pushes/captures, en passant, castling, promotion, piece destinations, disambiguation and pinned-piece candidates, then records each captured piece with its capturer, colour, role and ply.
 3. **Surplus highlighting** compares the two sides' captured counts per role: if White captured two knights and Black captured one, one of White's captured knights is unmatched. This is the same per-role cancellation Lichess uses for “material difference”. Piece values: pawn 1, knight/bishop 3, rook 5, queen 9.
 4. **Perspective** comes from the board orientation class (`.cg-wrap.orientation-white` / `.orientation-black`). The bottom side is “us”; `Logic.advantageFor` turns that into `player` (gold), `enemy` (red-orange) or `even` (steel/neutral). An observer on the board wrapper recolors the tray immediately when the board is flipped.
-5. **The outline** is a real alpha-based stroke, not a drop shadow chain:
+5. **The outline** is a real constant-radius dilation, not a drop shadow chain:
    - The content script injects a hidden SVG `<defs>` block with one filter per accent color.
-   - Each filter takes `SourceAlpha`, applies `feGaussianBlur` (`stdDeviation="1.85"`), then thresholds the blurred alpha with `feComponentTransfer` (`slope="18"`, `intercept="-3.6"`). This expands the silhouette uniformly by about 1.5px in every direction with rounded corners.
-   - `feFlood` + `feComposite` color that expanded silhouette; `feMerge` places it behind `SourceGraphic`.
+   - Each filter unions `SourceAlpha` with 16 `feOffset` copies sampled around a circle of radius `1.4px`, so tiny details (queen crown spikes/blobs) stay fully stroked and every edge gets the same thickness.
+   - `feFlood` + `feComposite` color that dilated silhouette; `feMerge` places it behind `SourceGraphic`.
    - The tint overlay uses the piece SVG itself as a CSS mask (`mask-image: var(--lcp-icon)`) filled with a gold/red-orange gradient at 40% opacity, so the natural piece shading stays visible.
+   - In schematic mode the outline filter is never used: the theme's grey palette color is simply swapped for the accent.
 6. **The red dot** is a separate small span on the overall latest capture: a red circle with a white ring. There is no hatch or red outline.
 7. **Displays and updates** use scoped CSS and a few targeted `MutationObserver`s on the board, move list, host element and board-orientation wrapper, plus a lightweight 1.2s safety reconciliation. No timers run per animation frame unless something actually changed.
 
@@ -293,6 +300,7 @@ If the move list cannot be replayed (for example after a future Lichess redesign
 - `storage` — sync the popup settings and compact/full mode across Lichess tabs/extension contexts.
 - Content script access to `https://lichess.org/*` only.
 - No `host_permissions`, no background worker, no remote code, no analytics, no requests to third-party servers.
+- When **Show profile Elo** is enabled, the content script reads the signed-in user's public Lichess profile/rating data from same-origin `lichess.org` endpoints. Nothing is sent to the developer or any third party.
 - Piece images are simply the current Lichess page's own images referenced through its CSS variables.
 - See [PRIVACY.md](PRIVACY.md) for the store-ready privacy statement.
 
@@ -321,9 +329,9 @@ Requirements: Node.js 20+ (developed on Node 24) and npm on Windows.
 
 ```powershell
 npm install          # only needed for tests/tooling (runtime has no dependencies)
-npm test             # 47 unit tests for capture math, SAN replay, rows, advantage perspective, schematic icons, settings
+npm test             # 51 unit tests for capture math, SAN replay, rows, advantage perspective, Elo labels, schematic icons, settings
 npm run test:e2e     # real extension in Edge + deterministic fixture + real lichess.org smoke tests + high-DPI screenshots
-npm run pack         # builds dist/captured-pieces-for-lichess-v1.3.0.zip
+npm run pack         # builds dist/captured-pieces-for-lichess-v1.4.0.zip
 node scripts/render-icons.mjs   # regenerates icons/*.png from icons/icon.svg
 node scripts/make-assets.mjs    # regenerates store/*.png and docs/hero.png from screenshots/icons
 ```
@@ -369,6 +377,7 @@ manifest.json            Manifest V3 definition (storage only, no background wor
 popup.html               Toolbar popup markup + compact/full live previews + preview filters
 src/
   logic.js               Pure logic: FEN parsing, SAN replay, capture math, rows, advantage perspective
+  elo.js                 Shared Elo mode metadata, rating labels and profile storage helpers
   settings.js            Shared defaults + chrome.storage.sync/localStorage adapter
   content.js             Page detection, DOM extraction, observers, panel, SVG outline filters, compact/full toggle
   content.css            Tray styling, piece SVG outline/tint, markers, host layouts, compact/full modes, mobile

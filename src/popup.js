@@ -3,12 +3,24 @@
 
   const Settings = globalThis.LCPSettings;
   const I18n = globalThis.LCPI18n;
+  const Elo = globalThis.LCPElo;
   const Schematic = globalThis.LCPSchematic;
   if (!Settings) return;
 
   function t(key, vars) {
     return I18n ? I18n.t(key, vars) : key;
   }
+
+  function ensureOutlineFilters() {
+    if (document.getElementById('lcp-outline-player')) return;
+    if (!Schematic || typeof Schematic.outlineFilters !== 'function') return;
+    const holder = document.createElement('div');
+    holder.innerHTML = Schematic.outlineFilters();
+    const svg = holder.firstElementChild;
+    if (svg) (document.body || document.documentElement).appendChild(svg);
+  }
+
+  ensureOutlineFilters();
 
   const controls = [...document.querySelectorAll('[data-setting]')];
   const preview = document.getElementById('preview');
@@ -37,9 +49,26 @@
   const dimStrength = document.getElementById('dimStrength');
   const resetButton = document.getElementById('reset');
   const saveNote = document.getElementById('saveNote');
+  const eloModeSelect = document.getElementById('eloModeSelect');
   let defaultNote = saveNote.textContent;
   let settings = Settings.cloneDefaults();
+  let eloProfile = null;
   let noteTimer = null;
+
+  function renderEloOptions() {
+    if (!eloModeSelect || !Elo) return;
+    const current = Elo.normalizeMode(settings.eloMode);
+    const options = Elo.options(eloProfile, (key) => t(key));
+    eloModeSelect.replaceChildren(
+      ...options.map((option) => {
+        const el = document.createElement('option');
+        el.value = option.value;
+        el.textContent = option.label;
+        return el;
+      })
+    );
+    eloModeSelect.value = current;
+  }
 
   function dimOpacity() {
     return Settings.dimOpacity(settings.dimStrength);
@@ -139,6 +168,7 @@
   }
 
   function render() {
+    renderEloOptions();
     for (const control of controls) {
       const key = control.dataset.setting;
       writeControl(control, settings[key]);
@@ -228,16 +258,26 @@
     I18n.applyToDocument(document);
     defaultNote = I18n.t('footerNote');
     if (!noteTimer) saveNote.textContent = defaultNote;
+    renderEloOptions();
   }
 
   Promise.all([
     Settings.load(),
-    I18n ? I18n.loadPopupLang() : Promise.resolve('en')
-  ]).then(([loaded]) => {
+    I18n ? I18n.loadPopupLang() : Promise.resolve('en'),
+    Elo ? Elo.loadStoredProfile() : Promise.resolve(null)
+  ]).then(([loaded, , profile]) => {
     settings = loaded;
+    eloProfile = profile;
     refreshLanguage();
     render();
   });
+
+  if (Elo && typeof Elo.subscribeStoredProfile === 'function') {
+    Elo.subscribeStoredProfile((profile) => {
+      eloProfile = profile;
+      renderEloOptions();
+    });
+  }
 
   if (I18n && typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {

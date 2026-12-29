@@ -6,13 +6,13 @@ Captured Pieces for Lichess (“the extension”) is an unofficial, open-source 
 
 ## Summary
 
-**The extension does not collect, transmit, sell, or share personal data. It has no analytics, no advertising, no tracking, no cookies of its own, and makes no network requests.**
+**The extension does not collect, transmit, sell, or share personal data. It has no analytics, no advertising, no tracking, no cookies of its own, and makes no requests to third-party servers.**
 
 ## What the extension accesses
 
-- **Page content on lichess.org:** On pages under `https://lichess.org/*`, the extension reads the local board DOM, move list, piece-set CSS variables and board orientation so it can display captured pieces and calculate material advantage. This processing happens entirely in your browser. The data is not sent anywhere.
+- **Page content on lichess.org:** On pages under `https://lichess.org/*`, the extension reads the local board DOM, move list, piece-set CSS variables, board orientation and player-name links so it can display captured pieces and the optional player-Elo suffix. When **Show profile Elo** is enabled, it requests the signed-in user's public Lichess profile/rating data from same-origin `lichess.org` API endpoints. This processing happens in your browser; the data is not sent anywhere else.
 - **Extension settings:** Your display preferences (for example compact/full mode, newest-capture side, outline highlighting and layout choices) are stored using the browser's extension storage API (`chrome.storage.sync`). If you are signed in to your browser's sync service, the browser vendor may sync these settings between your own devices according to your browser settings; the developer of this extension does not receive or have access to them. If sync storage is unavailable, settings may be kept in local storage.
-- **No account information:** The extension does not read your Lichess username, email, password, messages, game history, or account details.
+- **No private account information:** The extension does not read your Lichess email, password, messages, or private account details; when the optional Elo feature is enabled, it only uses the public username shown in the top bar to read that user's public ratings from lichess.org.
 
 ## What the extension does not do
 

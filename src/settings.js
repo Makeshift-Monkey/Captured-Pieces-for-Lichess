@@ -26,6 +26,24 @@
   ]);
   const PIECE_ORDERS = Object.freeze(['chronological', 'chesscom']);
   const NICK_SCORE_STYLES = Object.freeze(['none', 'minimal', 'colored']);
+  const ELO_MODES = Object.freeze([
+    'none',
+    'recent',
+    'ultraBullet',
+    'bullet',
+    'blitz',
+    'rapid',
+    'classical',
+    'correspondence',
+    'chess960',
+    'crazyhouse',
+    'antichess',
+    'atomic',
+    'horde',
+    'kingOfTheHill',
+    'racingKings',
+    'threeCheck'
+  ]);
 
   const DEFAULTS = Object.freeze({
     enabled: true,
@@ -46,7 +64,9 @@
     topMatchesBoard: true,
     compactDot: 'none',
     capturePosition: 'right',
-    pieceOrder: 'chronological'
+    pieceOrder: 'chronological',
+    showElo: false,
+    eloMode: 'recent'
   });
 
   const KEYS = Object.keys(DEFAULTS);
@@ -71,6 +91,8 @@
         result[key] = PIECE_ORDERS.includes(source[key]) ? source[key] : DEFAULTS[key];
       } else if (key === 'nickScoreStyle') {
         result[key] = NICK_SCORE_STYLES.includes(source[key]) ? source[key] : DEFAULTS[key];
+      } else if (key === 'eloMode') {
+        result[key] = ELO_MODES.includes(source[key]) ? source[key] : DEFAULTS[key];
       } else if (key === 'dimStrength') {
         result[key] = normalizeNumber(source[key], DEFAULTS[key], 0, 100);
       } else {
@@ -167,6 +189,7 @@
     CAPTURE_POSITIONS: CAPTURE_POSITIONS,
     PIECE_ORDERS: PIECE_ORDERS,
     NICK_SCORE_STYLES: NICK_SCORE_STYLES,
+    ELO_MODES: ELO_MODES,
     DEFAULTS: DEFAULTS,
     normalize: normalize,
     cloneDefaults: cloneDefaults,

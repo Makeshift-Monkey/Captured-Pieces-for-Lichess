@@ -169,7 +169,7 @@ const FEATURES_CAPTURE = `
     <div class="feat"><span class="swatch gold"></span><div><b>Compact or full panel</b><small>Two slim rows by default; unfold for labels, legend and settings.</small></div></div>
     <div class="feat"><span class="swatch blue"></span><div><b>Match Lichess and Classic</b><small>Dark/light Match Lichess default plus the colorful Classic scheme.</small></div></div>
     <div class="feat"><span class="swatch gold"></span><div><b>Every capture, in order</b><small>Oldest → newest, red dot on the latest capture, gold/red lead outlines.</small></div></div>
-    <div class="feat"><span class="swatch reddot"></span><div><b>Schematic figurines &amp; nickname trays</b><small>Line-art icons plus optional nickname score badges.</small></div></div>
+    <div class="feat"><span class="swatch reddot"></span><div><b>Schematic figurines &amp; profile Elo</b><small>Two-tone filled icons and optional top-bar profile rating.</small></div></div>
   </div>
 `;
 
@@ -177,7 +177,7 @@ const FEATURES_POPUP = `
   <div class="features">
     <div class="feat"><span class="swatch gold"></span><div><b>Compact or full panel</b><small>Two slim rows by default; gear for inline settings, chevron to unfold.</small></div></div>
     <div class="feat"><span class="swatch blue"></span><div><b>Match Lichess &amp; Classic schemes</b><small>Dark/light Match Lichess by default, or the colorful Classic tray.</small></div></div>
-    <div class="feat"><span class="swatch gold"></span><div><b>Schematic figurines &amp; piece sets</b><small>Line-art move-history icons, or your own Lichess piece set.</small></div></div>
+    <div class="feat"><span class="swatch gold"></span><div><b>Schematic, piece sets &amp; profile Elo</b><small>Two-tone move-history icons, your piece set, optional profile rating.</small></div></div>
     <div class="feat"><span class="swatch orange"></span><div><b>Auto-width, alignment, nicknames, dimming</b><small>Nickname trays with a separate score-badge style and dim slider.</small></div></div>
     <div class="feat"><span class="swatch blue"></span><div><b>Settings sync across tabs</b><small>Changes apply instantly to open Lichess tabs.</small></div></div>
   </div>
