@@ -22,15 +22,30 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
     newestOnRight: true,
     alignLeft: true,
     autoWidth: true,
-    colorScheme: 'classic',
+    colorScheme: 'lichess',
     highlightSurplus: true,
     dimMatched: false,
+    dimStrength: 60,
     showScores: true,
     showLegend: true,
-    useLichessPieces: true
+    useLichessPieces: true,
+    topMatchesBoard: true,
+    compactDot: 'none',
+    capturePosition: 'right',
+    pieceOrder: 'chronological'
   });
-  assert.equal(Settings.normalize({ colorScheme: 'lichess' }).colorScheme, 'lichess');
-  assert.equal(Settings.normalize({ colorScheme: 'neon' }).colorScheme, 'classic');
+  assert.equal(Settings.normalize({ colorScheme: 'classic' }).colorScheme, 'classic');
+  assert.equal(Settings.normalize({ colorScheme: 'neon' }).colorScheme, 'lichess');
+  assert.equal(Settings.normalize({ compactDot: 'left' }).compactDot, 'left');
+  assert.equal(Settings.normalize({ compactDot: 'bogus' }).compactDot, 'none');
+  assert.equal(Settings.normalize({ capturePosition: 'both' }).capturePosition, 'both');
+  assert.equal(Settings.normalize({ capturePosition: 'up' }).capturePosition, 'right');
+  assert.equal(Settings.normalize({ pieceOrder: 'chesscom' }).pieceOrder, 'chesscom');
+  assert.equal(Settings.normalize({ pieceOrder: 'bogus' }).pieceOrder, 'chronological');
+  assert.equal(Settings.normalize({ dimStrength: 175 }).dimStrength, 100);
+  assert.equal(Settings.normalize({ dimStrength: -5 }).dimStrength, 0);
+  assert.equal(Settings.normalize({ dimStrength: '42' }).dimStrength, 42);
+  assert.equal(Settings.normalize({ dimStrength: 'nope' }).dimStrength, 60);
   assert.deepEqual(Settings.normalize({ dimMatched: true, showScores: false }).dimMatched, true);
   assert.deepEqual(Settings.normalize({ dimMatched: true, showScores: false }).showScores, false);
 });

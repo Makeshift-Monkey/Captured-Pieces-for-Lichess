@@ -739,3 +739,62 @@ test('advantageFor is neutral when material is level, even with structural surpl
   assert.equal(Logic.advantageFor(null, 'bogus').relation, 'even');
   assert.equal(Logic.advantageFor(null, 'bogus').playerColor, 'white');
 });
+
+test('buildCaptureRows groups pieces by type in Chess.com order', () => {
+  const initial = Logic.defaultInitial();
+  const current = {
+    white: { pawn: 7, knight: 2, bishop: 2, rook: 2, queen: 1 },
+    black: { pawn: 6, knight: 1, bishop: 1, rook: 1, queen: 0 }
+  };
+  const result = Logic.computeCaptures({ initial, current });
+  const captures = [
+    { side: 'white', role: 'queen', ply: 1 },
+    { side: 'white', role: 'bishop', ply: 2 },
+    { side: 'white', role: 'knight', ply: 3 },
+    { side: 'white', role: 'pawn', ply: 4 },
+    { side: 'white', role: 'rook', ply: 5 },
+    { side: 'white', role: 'pawn', ply: 7 },
+    { side: 'black', role: 'pawn', ply: 8 }
+  ];
+  const grouped = Logic.buildCaptureRows(result, captures, {
+    newestOnRight: true,
+    pieceOrder: 'chesscom'
+  });
+  assert.deepEqual(
+    grouped.rows.white.map((p) => [p.role, p.ply]),
+    [
+      ['pawn', 4],
+      ['pawn', 7],
+      ['bishop', 2],
+      ['knight', 3],
+      ['rook', 5],
+      ['queen', 1]
+    ]
+  );
+  assert.equal(grouped.pieceOrder, 'chesscom');
+  assert.deepEqual(
+    grouped.rows.black.map((p) => p.role),
+    ['pawn']
+  );
+
+  // Reversed order stays reversed inside each type group.
+  const newestLeft = Logic.buildCaptureRows(result, captures, {
+    newestOnRight: false,
+    pieceOrder: 'chesscom'
+  });
+  assert.deepEqual(
+    newestLeft.rows.white.filter((p) => p.role === 'pawn').map((p) => p.ply),
+    [7, 4]
+  );
+  assert.deepEqual(
+    newestLeft.rows.white.map((p) => p.role),
+    ['pawn', 'pawn', 'bishop', 'knight', 'rook', 'queen']
+  );
+
+  // Default remains chronological.
+  const chrono = Logic.buildCaptureRows(result, captures, { newestOnRight: true });
+  assert.deepEqual(
+    chrono.rows.white.map((p) => p.role),
+    ['queen', 'bishop', 'knight', 'pawn', 'rook', 'pawn']
+  );
+});

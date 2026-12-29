@@ -43,12 +43,17 @@ const DEFAULT_CONTROLS = {
   newestOnRight: true,
   alignLeft: true,
   autoWidth: true,
-  colorScheme: 'classic',
+  colorScheme: 'lichess',
   highlightSurplus: true,
   dimMatched: false,
+  dimStrength: '60',
   showScores: true,
   showLegend: true,
-  useLichessPieces: true
+  useLichessPieces: true,
+  topMatchesBoard: true,
+  compactDot: 'none',
+  capturePosition: 'right',
+  pieceOrder: 'chronological'
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1367,7 +1372,11 @@ async function main() {
     assert.equal(state.score, '+8');
     assert.equal(state.compact.scoreTitle, 'Opponent is ahead by 8');
     assert.equal(state.styles.accent, ACCENTS.enemy);
-    assert.ok(Number(state.styles.compactScoreBg.includes('linear-gradient')));
+    assert.ok(
+      state.htmlClass.includes('lcp-color-lichess')
+        ? state.styles.compactScoreColor === 'rgb(43, 28, 0)'
+        : Number(state.styles.compactScoreBg.includes('linear-gradient'))
+    );
     assertSurplusOutline(state, 'main (enemy leads, classic)', 'enemy', { imageMode: false });
     assertLatestMarkers(state, 'main enemy-leads');
     await page.locator('.lcp-panel').screenshot({ path: path.join(ARTIFACTS, 'fixture-panel-enemy.png') });
@@ -1949,12 +1958,12 @@ async function main() {
         autoWidth: document.querySelector('.lcp-panel')?.dataset.autoWidth,
         scheme: document.querySelector('.lcp-panel')?.dataset.colorScheme
       }));
-      if (info.html.includes('lcp-auto-width') && info.html.includes('lcp-color-classic') && info.autoWidth === 'true' && info.scheme === 'classic') break;
+      if (info.html.includes('lcp-auto-width') && info.html.includes('lcp-color-lichess') && info.autoWidth === 'true' && info.scheme === 'lichess') break;
       await sleep(60);
     }
     await page.evaluate(() => window.__fixture.theme('dark'));
     state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main));
-    assert.ok(state.htmlClass.includes('lcp-color-classic'));
+    assert.ok(state.htmlClass.includes('lcp-color-lichess'));
     console.log('   fixture + popup sync OK');
 
     /* -------------------------------------------------------------- */

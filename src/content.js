@@ -12,7 +12,12 @@
 
   const Logic = globalThis.LCPLogic;
   const Settings = globalThis.LCPSettings;
+  const I18n = globalThis.LCPI18n;
   if (!Logic || !Settings) return;
+
+  function t(key, vars) {
+    return I18n ? I18n.t(key, vars) : key;
+  }
 
   const root = document.documentElement;
   const GLYPHS = Object.freeze({ pawn: '♟', knight: '♞', bishop: '♝', rook: '♜', queen: '♛' });
@@ -23,16 +28,53 @@
   const ICON_GEAR =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   const INLINE_SETTINGS = Object.freeze([
-    { key: 'autoWidth', label: 'Auto width' },
-    { key: 'newestOnRight', label: 'Newest on right' },
-    { key: 'alignLeft', label: 'Align left' },
-    { key: 'highlightSurplus', label: 'Highlight lead' },
-    { key: 'dimMatched', label: 'Dim matched' },
-    { key: 'hideNative', label: 'Hide native' },
-    { key: 'showScores', label: 'Row scores' },
-    { key: 'showLegend', label: 'Show legend' },
-    { key: 'useLichessPieces', label: 'Lichess pieces' },
-    { key: 'compactMode', label: 'Compact tray' }
+    { key: 'autoWidth', labelKey: 'sAutoWidth' },
+    { key: 'newestOnRight', labelKey: 'sNewestOnRight' },
+    { key: 'alignLeft', labelKey: 'sAlignLeft' },
+    { key: 'topMatchesBoard', labelKey: 'sTopMatchesBoard' },
+    { key: 'highlightSurplus', labelKey: 'sHighlightSurplus' },
+    { key: 'dimMatched', labelKey: 'sDimMatched' },
+    { key: 'hideNative', labelKey: 'sHideNative' },
+    { key: 'showScores', labelKey: 'sShowScores' },
+    { key: 'showLegend', labelKey: 'sShowLegend' },
+    { key: 'useLichessPieces', labelKey: 'sUseLichessPieces' },
+    { key: 'compactMode', labelKey: 'sCompactMode' }
+  ]);
+  const INLINE_SELECTS = Object.freeze([
+    {
+      key: 'capturePosition',
+      labelKey: 'sCapturePosition',
+      options: [
+        ['right', 'positionRight'],
+        ['names', 'positionNames'],
+        ['both', 'positionBoth']
+      ]
+    },
+    {
+      key: 'pieceOrder',
+      labelKey: 'sPieceOrder',
+      options: [
+        ['chronological', 'orderChronological'],
+        ['chesscom', 'orderChesscom']
+      ]
+    },
+    {
+      key: 'compactDot',
+      labelKey: 'sCompactDot',
+      options: [
+        ['none', 'dotNone'],
+        ['inside', 'dotInside'],
+        ['left', 'dotLeft']
+      ]
+    },
+    {
+      key: 'colorScheme',
+      labelKey: 'sColorScheme',
+      options: [
+        ['classic', 'schemeClassic'],
+        ['lichess', 'schemeLichess']
+      ]
+    }
   ]);
   const OUTLINE_FILTERS = `
     <svg xmlns="http://www.w3.org/2000/svg" class="lcp-outline-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -74,6 +116,7 @@
   let pieceVarsAvailable = false;
   let started = false;
   let captureTipEl = null;
+  let lastStoredLang = null;
 
   /* ------------------------------------------------------------------ */
   /* Small helpers                                                       */
@@ -491,19 +534,54 @@
     const glyph = makeElement('span', 'lcp-piece__glyph', GLYPHS[role] || '');
     glyph.setAttribute('aria-hidden', 'true');
     icon.append(glyph);
-    const turn = Math.max(1, Math.ceil(Number(detail.ply || 0) / 2));
     const square = detail.capturedSquare || detail.toSquare || '';
-    const children = [
-      document.createTextNode('Captured by '),
-      icon,
-      document.createTextNode(' at turn #' + turn)
-    ];
-    if (square) {
-      children.push(document.createTextNode(' on ' + square));
-    }
+    const key = square ? 'tipCapturedBy' : 'tipCapturedByNoSquare';
+    const turn = Math.max(1, Math.ceil(Number(detail.ply || 0) / 2));
+    const full = t(key, { turn: turn, square: square });
+    const split = full.split('{piece}');
+    const children = [document.createTextNode(split[0] || '')];
+    children.push(icon);
+    if (split.length > 1) children.push(document.createTextNode(split.slice(1).join('{piece}')));
     tip.replaceChildren(...children);
     tip.hidden = false;
     positionCaptureTip(tip, pieceEl);
+  }
+
+  function isOwnedPieceEl(target) {
+    if (!binding || !target) return false;
+    if (binding.panel && binding.panel.contains(target)) return true;
+    const items = (binding.nickState && binding.nickState.items) || [];
+    return items.some((item) => item.tray && item.tray.contains(target));
+  }
+
+  function ownedPieceByPly(ply) {
+    if (!binding) return null;
+    const selector = '.lcp-piece[data-ply="' + ply + '"]';
+    const direct = binding.panel && binding.panel.querySelector(selector);
+    if (direct && direct.getClientRects().length) return direct;
+    const items = (binding.nickState && binding.nickState.items) || [];
+    for (const item of items) {
+      if (!item.tray) continue;
+      const found = item.tray.querySelector(selector);
+      if (found && found.getClientRects().length) return found;
+    }
+    if (direct) return direct;
+    return null;
+  }
+
+  function ownedTrayCapturerByPly(ply) {
+    if (!binding) return null;
+    const selector = '.lcp-piece[data-ply="' + ply + '"]';
+    const direct = binding.panel && binding.panel.querySelector(selector);
+    if (direct && direct.getClientRects().length) return direct;
+    const items = (binding.nickState && binding.nickState.items) || [];
+    for (const item of items) {
+      if (!item.tray) continue;
+      const found = item.tray.querySelector(selector);
+      if (found && found.getClientRects().length) return found;
+    }
+    if (direct) return direct;
+    return null;
   }
 
   function refreshAnnotation() {
@@ -511,9 +589,7 @@
       hideCaptureTip();
       return;
     }
-    const pieceEl = binding.panel.querySelector(
-      '.lcp-piece[data-ply="' + binding.annotatedPly + '"]'
-    );
+    const pieceEl = ownedPieceByPly(binding.annotatedPly);
     const detail =
       binding.captureDetailsByPly && binding.captureDetailsByPly.get(binding.annotatedPly);
     if (!pieceEl || !detail) {
@@ -624,9 +700,7 @@
         state.boardPieceEl = capturerEl;
       }
     } else if (detail.capturerCapturedPly) {
-      const trayCapturer = binding.panel.querySelector(
-        '.lcp-piece[data-ply="' + detail.capturerCapturedPly + '"]'
-      );
+      const trayCapturer = ownedTrayCapturerByPly(detail.capturerCapturedPly);
       if (trayCapturer) {
         trayCapturer.classList.add('lcp-hover-capturer-tray');
         state.trayPieceEl = trayCapturer;
@@ -645,9 +719,7 @@
 
   function restoreAnnotatedHighlight() {
     if (!binding || binding.annotatedPly == null) return;
-    const pieceEl = binding.panel.querySelector(
-      '.lcp-piece[data-ply="' + binding.annotatedPly + '"]'
-    );
+    const pieceEl = ownedPieceByPly(binding.annotatedPly);
     if (!pieceEl || !showPieceDetails(pieceEl)) {
       binding.annotatedPly = null;
       clearHighlight();
@@ -660,7 +732,7 @@
   function handlePanelHover(event) {
     if (!binding) return;
     const target = event.target && event.target.closest ? event.target.closest('.lcp-piece') : null;
-    if (!target || !binding.panel.contains(target)) {
+    if (!target || !isOwnedPieceEl(target)) {
       binding.hoverPieceEl = null;
       if (binding.annotatedPly != null) {
         restoreAnnotatedHighlight();
@@ -694,7 +766,7 @@
   function handlePanelClick(event) {
     if (!binding) return;
     const target = event.target && event.target.closest ? event.target.closest('.lcp-piece') : null;
-    if (!target || !binding.panel.contains(target)) return;
+    if (!target || !isOwnedPieceEl(target)) return;
     const ply = Number(target.dataset.ply);
     if (!Number.isFinite(ply) || ply <= 0) return;
     const detail = binding.captureDetailsByPly && binding.captureDetailsByPly.get(ply);
@@ -749,6 +821,64 @@
     Settings.save(settings).catch(() => {});
   }
 
+  function buildInlineDimControl() {
+    const wrap = makeElement('div', 'lcp-inline-setting lcp-inline-setting--dim');
+    wrap.dataset.role = 'dim-control';
+
+    const textWrap = makeElement('label', 'lcp-inline-dim-copy');
+    const text = makeElement('span', 'lcp-inline-dim-text', t('sDimMatched'));
+    const slider = makeElement('span', 'lcp-inline-dim-slider');
+    const fill = makeElement('span', 'lcp-inline-dim-fill');
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = '0';
+    range.max = '100';
+    range.step = '1';
+    range.className = 'lcp-inline-dim-range';
+    range.dataset.lcpSetting = 'dimStrength';
+    range.setAttribute('aria-label', t('dimMatchedDesc'));
+    range.addEventListener('input', () => {
+      applySetting('dimStrength', Number(range.value));
+    });
+    slider.append(fill, range);
+    textWrap.append(slider, text);
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.dataset.lcpSetting = 'dimMatched';
+    checkbox.setAttribute('aria-label', t('sDimMatched'));
+    checkbox.addEventListener('change', () => applySetting('dimMatched', checkbox.checked));
+
+    textWrap.addEventListener('click', (event) => {
+      if (event.target === range) return;
+      if (settings.dimMatched) return;
+      event.preventDefault();
+      checkbox.checked = !checkbox.checked;
+      applySetting('dimMatched', checkbox.checked);
+    });
+
+    wrap.append(textWrap, checkbox);
+    return wrap;
+  }
+
+  function buildInlineSelect(item) {
+    const label = makeElement('label', 'lcp-inline-setting lcp-inline-setting--wide');
+    const text = makeElement('span', '', t(item.labelKey));
+    const select = document.createElement('select');
+    select.className = 'lcp-settings-select';
+    select.dataset.lcpSetting = item.key;
+    select.setAttribute('aria-label', t(item.labelKey));
+    for (const [value, key] of item.options) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = t(key);
+      select.append(option);
+    }
+    select.addEventListener('change', () => applySetting(item.key, select.value));
+    label.append(text, select);
+    return label;
+  }
+
   function buildInlineSettings() {
     const wrapper = makeElement('div', 'lcp-settings');
     wrapper.dataset.role = 'settings';
@@ -756,41 +886,31 @@
 
     const grid = makeElement('div', 'lcp-settings-grid');
     for (const item of INLINE_SETTINGS) {
+      if (item.key === 'dimMatched') {
+        const control = buildInlineDimControl();
+        control.style.gridColumn = '1 / -1';
+        grid.append(control);
+        continue;
+      }
       const label = makeElement('label', 'lcp-inline-setting');
-      const text = makeElement('span', '', item.label);
+      const text = makeElement('span', '', t(item.labelKey));
       const input = document.createElement('input');
       input.type = 'checkbox';
       input.dataset.lcpSetting = item.key;
-      input.setAttribute('aria-label', item.label);
+      input.setAttribute('aria-label', t(item.labelKey));
       input.addEventListener('change', () => applySetting(item.key, input.checked));
       label.append(text, input);
       grid.append(label);
     }
 
-    const schemeLabel = makeElement('label', 'lcp-inline-setting lcp-inline-setting--wide');
-    const schemeText = makeElement('span', '', 'Color scheme');
-    const select = document.createElement('select');
-    select.className = 'lcp-settings-select';
-    select.dataset.lcpSetting = 'colorScheme';
-    select.setAttribute('aria-label', 'Color scheme');
-    for (const [value, text] of [
-      ['classic', 'Classic'],
-      ['lichess', 'Match Lichess']
-    ]) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = text;
-      select.append(option);
+    for (const item of INLINE_SELECTS) {
+      grid.append(buildInlineSelect(item));
     }
-    select.addEventListener('change', () => applySetting('colorScheme', select.value));
-    schemeLabel.append(schemeText, select);
-    grid.append(schemeLabel);
     wrapper.append(grid);
     return wrapper;
   }
 
   function createRow(side, withHeader, refs) {
-    const capturedWord = side === 'white' ? 'White' : 'Black';
     const row = makeElement('div', 'lcp-row lcp-row--' + side);
     row.dataset.side = side;
     const rowRefs = { row: row };
@@ -800,7 +920,12 @@
       const label = makeElement('span', 'lcp-row-label');
       const dot = makeElement('span', 'lcp-side-dot');
       dot.setAttribute('aria-hidden', 'true');
-      label.append(dot, document.createTextNode(capturedWord + ' captured'));
+      const labelText = makeElement(
+        'span',
+        '',
+        t(side === 'white' ? 'whiteCaptured' : 'blackCaptured')
+      );
+      label.append(dot, labelText);
 
       const score = makeElement('span', 'lcp-row-score');
       score.dataset.role = 'score-' + side;
@@ -808,12 +933,18 @@
       rowHead.append(label, score);
       row.append(rowHead);
       rowRefs.score = score;
+      rowRefs.labelText = labelText;
+    } else {
+      const rowDot = makeElement('span', 'lcp-side-dot lcp-row-dot');
+      rowDot.setAttribute('aria-hidden', 'true');
+      row.append(rowDot);
+      rowRefs.rowDot = rowDot;
     }
 
     const tray = makeElement('div', 'lcp-tray');
     tray.dataset.role = 'tray-' + side;
     tray.setAttribute('role', 'list');
-    tray.setAttribute('aria-label', 'Pieces captured by ' + capturedWord);
+    tray.setAttribute('aria-label', t(side === 'white' ? 'whiteCaptured' : 'blackCaptured'));
     row.append(tray);
     rowRefs.tray = tray;
 
@@ -828,7 +959,7 @@
     const title = makeElement('span', 'lcp-title');
     const titleMark = makeElement('span', 'lcp-title-mark', '♟');
     titleMark.setAttribute('aria-hidden', 'true');
-    title.append(titleMark, document.createTextNode('Captured pieces'));
+    title.append(titleMark, document.createTextNode(t('panelTitle')));
 
     const actions = makeElement('div', 'lcp-head-actions');
     const status = makeElement('span', 'lcp-status');
@@ -836,7 +967,7 @@
     const settingsPanel = buildInlineSettings();
     const settingsBtn = makeIconButton(
       'lcp-settings-btn',
-      'Show settings',
+      t('buttonShowSettings'),
       ICON_GEAR,
       false,
       () => {
@@ -844,14 +975,14 @@
         settingsPanel.hidden = !open;
         settingsBtn.classList.toggle('is-open', open);
         settingsBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        const label = open ? 'Hide settings' : 'Show settings';
+        const label = open ? t('buttonHideSettings') : t('buttonShowSettings');
         settingsBtn.title = label;
         settingsBtn.setAttribute('aria-label', label);
       }
     );
     const collapse = makeIconButton(
       'lcp-collapse-btn',
-      'Collapse to compact tray',
+      t('buttonCollapse'),
       ICON_CHEVRON_UP,
       true
     );
@@ -874,19 +1005,22 @@
 
     const latestItem = makeElement('span', 'lcp-legend-item');
     latestItem.dataset.role = 'legend-latest';
-    latestItem.title = 'The red dot with a white ring marks the game’s most recent capture.';
+    latestItem.title = t('legendLatest');
     const latestSwatch = makeElement('span', 'lcp-legend-swatch lcp-legend-swatch--dot');
     latestSwatch.setAttribute('aria-hidden', 'true');
-    latestItem.append(latestSwatch, makeElement('span', '', 'Red dot = last capture'));
+    const latestText = makeElement('span', '', t('legendLatest'));
+    latestItem.append(latestSwatch, latestText);
 
     legend.append(advantageItem, latestItem);
     refs.status = status;
     refs.settings = settingsPanel;
     refs.settingsBtn = settingsBtn;
+    refs.collapseBtn = collapse;
     refs.legend = legend;
     refs.legendAdvantage = advantageItem;
     refs.legendAdvantageText = advantageText;
     refs.legendLatest = latestItem;
+    refs.legendLatestText = latestText;
 
     panel.append(head, rows, legend, settingsPanel);
     panel._lcp = refs;
@@ -906,7 +1040,7 @@
     refs.white.row.append(compactScore);
     const expand = makeIconButton(
       'lcp-expand-btn',
-      'Expand captured pieces',
+      t('buttonExpand'),
       ICON_CHEVRON_DOWN,
       false
     );
@@ -914,6 +1048,7 @@
     refs.compactScore = compactScore;
     refs.compactCard = card;
     refs.compactSide = sideRail;
+    refs.expandBtn = expand;
 
     panel.append(card, sideRail);
     panel._lcp = refs;
@@ -932,7 +1067,7 @@
 
   function buildPanel() {
     const panel = makeElement('section', 'lcp-panel');
-    panel.setAttribute('aria-label', 'Captured pieces');
+    panel.setAttribute('aria-label', t('panelTitle'));
     panel.dataset.lcpUi = 'true';
     panel._lcp = null;
     panel.addEventListener('mouseover', handlePanelHover);
@@ -951,14 +1086,12 @@
     Settings.save(settings).catch(() => {});
   }
 
-  function buildRowContent(side, pieces, previousTotal, options) {
+  function buildPiecesFragment(side, pieces, previousTotal, options) {
     const fragment = document.createDocumentFragment();
     const sideWord = side === 'white' ? 'White' : 'Black';
-
-    if (!pieces.length) {
-      fragment.append(makeElement('span', 'lcp-empty', 'No captures yet'));
-      return fragment;
-    }
+    const sideKey = side === 'white' ? 'colorWhite' : 'colorBlack';
+    const chesscom = options.pieceOrder === 'chesscom';
+    let previousRole = null;
 
     for (const piece of pieces) {
       const isSurplus = !!(options.highlightSurplus && piece.surplus);
@@ -967,6 +1100,11 @@
       if (isSurplus) pieceEl.classList.add('lcp-piece--surplus');
       if (piece.latest) pieceEl.classList.add('lcp-piece--latest');
       if (piece.lastMove) pieceEl.classList.add('lcp-piece--last-move');
+      if (chesscom) {
+        if (previousRole === piece.role) pieceEl.classList.add('lcp-piece--stacked');
+        else if (previousRole !== null) pieceEl.classList.add('lcp-piece--group-start');
+      }
+      previousRole = piece.role;
       if (
         previousTotal !== null &&
         previousTotal !== undefined &&
@@ -985,21 +1123,24 @@
       if (piece.ply !== null) pieceEl.dataset.ply = String(piece.ply);
 
       const parts = [];
-      if (isSurplus) parts.push('unmatched, material lead');
-      if (piece.lastMove) parts.push('most recent capture overall');
-      else if (piece.latest) parts.push('latest capture by ' + sideWord);
+      if (isSurplus) parts.push(t('ariaUnmatched'));
+      if (piece.lastMove) parts.push(t('ariaRecent'));
+      else if (piece.latest) parts.push(t('ariaLatest', { side: t(sideKey) }));
 
+      const roleKey = 'role' + piece.role.charAt(0).toUpperCase() + piece.role.slice(1);
+      const colorKey = piece.color === 'black' ? 'colorBlack' : 'colorWhite';
       pieceEl.setAttribute('role', 'img');
       pieceEl.setAttribute(
         'aria-label',
-        'Captured ' +
-          piece.color +
-          ' ' +
-          piece.role +
-          ', captured by ' +
-          sideWord +
-          (piece.inferred || piece.ply === null ? '' : ', turn #' + Math.ceil(piece.ply / 2)) +
-          (parts.length ? ', ' + parts.join(', ') : '')
+        t('ariaCapturedBy', {
+          color: t(colorKey),
+          role: t(roleKey),
+          side: t(sideKey)
+        }) +
+          (piece.inferred || piece.ply === null
+            ? ''
+            : t('ariaTurn', { turn: Math.ceil(piece.ply / 2) })) +
+          parts.join('')
       );
       pieceEl.removeAttribute('title');
 
@@ -1016,6 +1157,25 @@
     return fragment;
   }
 
+  function buildRowContent(side, pieces, previousTotal, options) {
+    const fragment = document.createDocumentFragment();
+
+    if (!pieces.length) {
+      fragment.append(makeElement('span', 'lcp-empty', t('noCaptures')));
+      return fragment;
+    }
+
+    fragment.append(buildPiecesFragment(side, pieces, previousTotal, options));
+    return fragment;
+  }
+
+  function localizeLead(result) {
+    if (!result || result.diff === 0) return t('statusEven');
+    return result.diff > 0
+      ? t('statusWhiteLead', { n: Math.abs(result.diff) })
+      : t('statusBlackLead', { n: Math.abs(result.diff) });
+  }
+
   function updatePanel(panel, result, display, previousTotals, playerColor) {
     const annotatedPly = binding ? binding.annotatedPly : null;
     clearHighlight();
@@ -1026,7 +1186,9 @@
     if (!refs) return;
 
     const advantage = Logic.advantageFor(result, playerColor);
+    const dimOpacity = Math.max(0.12, 1 - (settings.dimStrength / 100) * 0.85);
 
+    panel.setAttribute('aria-label', t('panelTitle'));
     panel.dataset.diff = String(result.diff);
     panel.dataset.leader = result.leader || 'even';
     panel.dataset.advantage = advantage.relation;
@@ -1034,6 +1196,7 @@
     panel.dataset.badge = advantage.badge;
     panel.dataset.colorScheme = settings.colorScheme;
     panel.dataset.autoWidth = settings.autoWidth ? 'true' : 'false';
+    panel.style.setProperty('--lcp-dim-opacity', String(dimOpacity));
     panel.classList.toggle('lcp-has-captures', result.hasCaptures);
     panel.classList.toggle('lcp-has-surplus', !!(settings.highlightSurplus && result.hasSurplus));
     panel.classList.toggle('lcp-has-latest', !!display.hasLatest);
@@ -1041,20 +1204,25 @@
     panel.classList.toggle('lcp-newest-left', !display.newestOnRight);
     panel.classList.toggle('lcp-align-left', !!settings.alignLeft);
     panel.classList.toggle('lcp-align-right', !settings.alignLeft);
+    panel.classList.toggle('lcp-rows-flipped', !!(settings.topMatchesBoard && playerColor === 'white'));
+    panel.classList.toggle('lcp-dot-inside', settings.compactDot === 'inside');
+    panel.classList.toggle('lcp-dot-left', settings.compactDot === 'left');
 
     const previousWhite = previousTotals ? previousTotals.white : null;
     const previousBlack = previousTotals ? previousTotals.black : null;
+    const pieceOptions = {
+      highlightSurplus: settings.highlightSurplus,
+      pieceOrder: settings.pieceOrder
+    };
 
     refs.white.tray.replaceChildren(
-      buildRowContent('white', display.rows.white, previousWhite, {
-        highlightSurplus: settings.highlightSurplus
-      })
+      buildRowContent('white', display.rows.white, previousWhite, pieceOptions)
     );
     refs.black.tray.replaceChildren(
-      buildRowContent('black', display.rows.black, previousBlack, {
-        highlightSurplus: settings.highlightSurplus
-      })
+      buildRowContent('black', display.rows.black, previousBlack, pieceOptions)
     );
+    refs.white.tray.setAttribute('aria-label', t('whiteCaptured'));
+    refs.black.tray.setAttribute('aria-label', t('blackCaptured'));
 
     const whiteLeads = result.leader === 'white';
     const blackLeads = result.leader === 'black';
@@ -1073,12 +1241,16 @@
       refs.compactScore.dataset.advantage = relation;
       const scoreTitle =
         relation === 'player'
-          ? 'You are ahead by ' + advantage.advantage
+          ? t('badgePlayerLead', { n: advantage.advantage })
           : relation === 'enemy'
-            ? 'Opponent is ahead by ' + advantage.advantage
-            : 'Material even';
+            ? t('badgeEnemyLead', { n: advantage.advantage })
+            : t('statusEven');
       refs.compactScore.title = scoreTitle;
       refs.compactScore.setAttribute('aria-label', scoreTitle);
+      if (refs.expandBtn) {
+        refs.expandBtn.title = t('buttonExpand');
+        refs.expandBtn.setAttribute('aria-label', t('buttonExpand'));
+      }
       if (annotatedPly != null && binding && binding.annotatedPly === annotatedPly) {
         restoreAnnotatedHighlight();
       } else {
@@ -1087,15 +1259,40 @@
       return;
     }
 
+    if (refs.white.labelText) refs.white.labelText.textContent = t('whiteCaptured');
+    if (refs.black.labelText) refs.black.labelText.textContent = t('blackCaptured');
+
     if (refs.settings) {
       refs.settings.querySelectorAll('[data-lcp-setting]').forEach((control) => {
         const key = control.dataset.lcpSetting;
         if (control.type === 'checkbox') control.checked = !!settings[key];
         else control.value = String(settings[key]);
       });
+      const dimControl = refs.settings.querySelector('[data-role="dim-control"]');
+      if (dimControl) {
+        dimControl.classList.toggle('is-on', !!settings.dimMatched);
+        const fill = dimControl.querySelector('.lcp-inline-dim-fill');
+        if (fill) fill.style.width = settings.dimStrength + '%';
+        const range = dimControl.querySelector('input[type="range"]');
+        if (range) {
+          range.value = String(settings.dimStrength);
+          range.setAttribute('aria-valuetext', settings.dimStrength + '%');
+        }
+      }
     }
 
-    refs.status.textContent = Logic.formatLead(result);
+    if (refs.collapseBtn) {
+      refs.collapseBtn.title = t('buttonCollapse');
+      refs.collapseBtn.setAttribute('aria-label', t('buttonCollapse'));
+    }
+    if (refs.settingsBtn) {
+      const settingsOpen = refs.settings && !refs.settings.hidden;
+      const label = settingsOpen ? t('buttonHideSettings') : t('buttonShowSettings');
+      refs.settingsBtn.title = label;
+      refs.settingsBtn.setAttribute('aria-label', label);
+    }
+
+    refs.status.textContent = localizeLead(result);
     refs.status.dataset.leader = result.leader || 'even';
     refs.status.dataset.advantage = advantage.relation;
 
@@ -1110,19 +1307,164 @@
     refs.legend.hidden = !(showAdvantageLegend || showLatestLegend);
     refs.legendAdvantage.hidden = !showAdvantageLegend;
     refs.legendLatest.hidden = !showLatestLegend;
+    if (refs.legendLatestText) refs.legendLatestText.textContent = t('legendLatest');
     if (showAdvantageLegend) {
       refs.legendAdvantageText.textContent =
         advantage.relation === 'player'
-          ? 'Gold = your material lead'
+          ? t('legendLead')
           : advantage.relation === 'enemy'
-            ? 'Red = opponent lead'
-            : 'Outline = unmatched';
+            ? t('legendRed')
+            : t('legendOutline');
     }
     if (annotatedPly != null && binding && binding.annotatedPly === annotatedPly) {
       restoreAnnotatedHighlight();
     } else {
       hideCaptureTip();
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Captured pieces under player nicknames                              */
+  /* ------------------------------------------------------------------ */
+
+  function clearNickRows(target) {
+    if (!target || !target.nickState) return;
+    for (const item of target.nickState.items || []) {
+      try {
+        if (item.tray && item.tray.parentNode) item.tray.remove();
+        if (item.el) {
+          item.el.classList.remove('lcp-has-nick-tray');
+          delete item.el.dataset.lcpNickSide;
+        }
+      } catch (_error) {
+        /* ignore */
+      }
+    }
+    target.nickState = null;
+  }
+
+  function collectNickTargets(target, playerColor) {
+    const scope = target.kind === 'round' ? target.host : target.main || target.host;
+    if (!scope) return [];
+    const selector = [
+      '.ruser-top',
+      '.ruser-bottom',
+      '.ruser',
+      '.study__player-top',
+      '.study__player-bot',
+      '.study__player-bottom',
+      '.relay-board-player-top',
+      '.relay-board-player-bot',
+      '.relay-board-player-bottom'
+    ].join(', ');
+    const elements = [];
+    const seen = new Set();
+    for (const el of scope.querySelectorAll(selector)) {
+      if (seen.has(el)) continue;
+      seen.add(el);
+      if (el.closest('.lcp-panel') || el.closest('.lcp-nick-tray')) continue;
+      try {
+        if (el.getClientRects().length === 0) continue;
+      } catch (_error) {
+        /* keep element in non-layout environments */
+      }
+      const className = ' ' + String(el.className || '') + ' ';
+      let isTop;
+      if (/\btop\b|[-_]top\b/.test(className)) isTop = true;
+      else if (/\bbottom\b|\bbot\b|[-_](?:bottom|bot)\b/.test(className)) isTop = false;
+      else {
+        try {
+          const rect = el.getBoundingClientRect();
+          const boardRect = target.board.getBoundingClientRect();
+          isTop = rect.top + rect.height / 2 < boardRect.top + boardRect.height / 2;
+        } catch (_error) {
+          isTop = false;
+        }
+      }
+      const bottomColor = playerColor === 'black' ? 'black' : 'white';
+      const topColor = bottomColor === 'white' ? 'black' : 'white';
+      let side = isTop ? topColor : bottomColor;
+      const explicit = el.querySelector('.relay-player-white, .relay-player-black');
+      if (explicit) {
+        side = explicit.classList.contains('relay-player-white') ? 'white' : 'black';
+      }
+      elements.push({ el: el, side: side });
+    }
+    return elements;
+  }
+
+  function renderNickRows(target, result, display, playerColor) {
+    const active = settings.capturePosition === 'names' || settings.capturePosition === 'both';
+    if (!active) {
+      clearNickRows(target);
+      if (target.panel) target.panel.hidden = false;
+      return;
+    }
+    const targets = collectNickTargets(target, playerColor);
+    // If the page has no player-name blocks (for example a puzzle), keep the
+    // regular right-side tray visible instead of hiding all captures.
+    if (target.panel) target.panel.hidden = settings.capturePosition === 'names' && targets.length > 0;
+    const lang = I18n ? I18n.getLanguage() : 'en';
+    const signature = JSON.stringify([
+      settings.capturePosition,
+      settings.highlightSurplus,
+      settings.pieceOrder,
+      settings.newestOnRight,
+      settings.alignLeft,
+      settings.showScores,
+      settings.dimMatched,
+      settings.dimStrength,
+      playerColor,
+      lang,
+      display.rows,
+      result && result.leader,
+      targets.length
+    ]);
+    if (
+      target.nickState &&
+      target.nickState.signature === signature &&
+      target.nickState.items.every(
+        (item) => item.el.isConnected && item.tray.isConnected && item.el.contains(item.tray)
+      )
+    ) {
+      return;
+    }
+    clearNickRows(target);
+    const items = [];
+    const options = {
+      highlightSurplus: settings.highlightSurplus,
+      pieceOrder: settings.pieceOrder
+    };
+    const advantage = Logic.advantageFor(result, playerColor);
+    const dimOpacity = Math.max(0.12, 1 - (settings.dimStrength / 100) * 0.85);
+    for (const info of targets) {
+      const pieces = display.rows[info.side] || [];
+      if (!pieces.length) continue;
+      const tray = makeElement('div', 'lcp-nick-tray lcp-nick-tray--' + info.side);
+      tray.dataset.lcpUi = 'true';
+      tray.dataset.side = info.side;
+      tray.dataset.advantage = advantage.relation;
+      tray.classList.toggle('lcp-has-surplus', !!(settings.highlightSurplus && result.hasSurplus));
+      tray.classList.toggle('lcp-dim-matched', !!settings.dimMatched);
+      tray.style.setProperty('--lcp-dim-opacity', String(dimOpacity));
+      tray.setAttribute('role', 'list');
+      tray.setAttribute('aria-label', t(info.side === 'white' ? 'whiteCaptured' : 'blackCaptured'));
+      tray.append(buildPiecesFragment(info.side, pieces, null, options));
+      if (result && settings.showScores) {
+        const diff = info.side === 'white' ? result.diff : -result.diff;
+        if (diff > 0) {
+          tray.append(makeElement('span', 'lcp-nick-score', '+' + diff));
+        }
+      }
+      tray.addEventListener('mouseover', handlePanelHover);
+      tray.addEventListener('mouseleave', handlePanelLeave);
+      tray.addEventListener('click', handlePanelClick);
+      info.el.append(tray);
+      info.el.classList.add('lcp-has-nick-tray');
+      info.el.dataset.lcpNickSide = info.side;
+      items.push({ el: info.el, tray: tray, side: info.side });
+    }
+    target.nickState = { signature: signature, items: items };
   }
 
   /* ------------------------------------------------------------------ */
@@ -1152,9 +1494,15 @@
       settings.colorScheme,
       settings.highlightSurplus,
       settings.dimMatched,
+      settings.dimStrength,
       settings.showScores,
       settings.showLegend,
       settings.useLichessPieces,
+      settings.topMatchesBoard,
+      settings.compactDot,
+      settings.capturePosition,
+      settings.pieceOrder,
+      I18n ? I18n.getLanguage() : 'en',
       detectLichessTheme()
     ]);
   }
@@ -1180,11 +1528,17 @@
         settings.newestOnRight,
         playerColor
       );
-      if (signature === target.lastSignature) return;
+      if (signature === target.lastSignature) {
+        if (target.lastResult && target.lastDisplay) {
+          renderNickRows(target, target.lastResult, target.lastDisplay, target.lastPlayerColor);
+        }
+        return;
+      }
 
       const result = Logic.computeCaptures({ initial: initial, current: current, promoted: promoted });
       const display = Logic.buildCaptureRows(result, replay.ok ? replay.captures : null, {
-        newestOnRight: settings.newestOnRight
+        newestOnRight: settings.newestOnRight,
+        pieceOrder: settings.pieceOrder
       });
       target.captureDetailsByPly = new Map();
       if (replay.ok && Array.isArray(replay.captureDetails)) {
@@ -1194,6 +1548,10 @@
       }
       target.moveElements = readMoveElements(target);
       updatePanel(target.panel, result, display, target.lastTotals, playerColor);
+      target.lastResult = result;
+      target.lastDisplay = display;
+      target.lastPlayerColor = playerColor;
+      renderNickRows(target, result, display, playerColor);
       target.lastTotals = { white: result.byWhite.total, black: result.byBlack.total };
       target.lastSignature = signature;
     } catch (error) {
@@ -1229,6 +1587,7 @@
   function disconnectBinding() {
     if (!binding) return;
     clearHighlight();
+    clearNickRows(binding);
     if (captureTipEl) captureTipEl.hidden = true;
     try {
       binding.hostObserver && binding.hostObserver.disconnect();
@@ -1279,7 +1638,11 @@
       hoverOverlay: null,
       hoverState: null,
       hoverPieceEl: null,
-      annotatedPly: null
+      annotatedPly: null,
+      nickState: null,
+      lastResult: null,
+      lastDisplay: null,
+      lastPlayerColor: null
     });
 
     if (typeof ResizeObserver === 'function') {
@@ -1355,8 +1718,28 @@
     return !!(el && el.closest && el.closest('.lcp-panel'));
   }
 
+  function syncLanguage() {
+    if (!I18n) return false;
+    const raw = I18n.detectDocumentLang();
+    const before = I18n.getLanguage();
+    const next = I18n.setLanguage(raw);
+    if (lastStoredLang !== raw) {
+      I18n.storeDetectedLang(raw || 'en');
+      lastStoredLang = raw;
+    }
+    if (next !== before) {
+      if (binding) {
+        binding.lastSignature = null;
+        if (binding.panel) binding.panel._lcp = null;
+      }
+      return true;
+    }
+    return false;
+  }
+
   function reconcile() {
     if (!running) return;
+    syncLanguage();
 
     let target = null;
     try {
@@ -1428,6 +1811,9 @@
     root.classList.toggle('lcp-scheme-dark', scheme === 'dark');
     root.classList.toggle('lcp-scheme-light', scheme === 'light');
     root.classList.toggle('lcp-auto-width', !!settings.autoWidth);
+    root.classList.toggle('lcp-position-right', settings.capturePosition === 'right');
+    root.classList.toggle('lcp-position-names', settings.capturePosition === 'names');
+    root.classList.toggle('lcp-position-both', settings.capturePosition === 'both');
   }
 
   function start() {
@@ -1462,7 +1848,7 @@
     }
     rootObserver.observe(root, {
       attributes: true,
-      attributeFilter: ['class', 'data-theme', 'data-color-scheme']
+      attributeFilter: ['class', 'data-theme', 'data-color-scheme', 'lang']
     });
     if (!periodic) {
       periodic = setInterval(() => {
@@ -1491,6 +1877,7 @@
 
   function setSettings(next) {
     settings = Settings.normalize(next);
+    syncLanguage();
     applyRootClasses();
     if (!settings.enabled) {
       stop();
@@ -1504,6 +1891,7 @@
   function boot() {
     if (started) return;
     started = true;
+    syncLanguage();
     Settings.subscribe((next) => setSettings(next));
     Settings.load().then((loaded) => setSettings(loaded));
     window.addEventListener('hashchange', () => {

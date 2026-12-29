@@ -40,19 +40,19 @@
         <div class="brand">
           <div class="brand-mark" aria-hidden="true"><img src="icons/icon48.png" alt="" width="34" height="34" /></div>
           <div class="brand-copy">
-            <h1>Captured Pieces</h1>
-            <p>for lichess.org</p>
+            <h1 data-i18n="appName">Captured Pieces</h1>
+            <p data-i18n="appSub">for lichess.org</p>
           </div>
         </div>
         <label class="switch switch--hero" title="Enable or pause the extension">
-          <input id="enabled" type="checkbox" data-setting="enabled" aria-label="Enable Captured Pieces" />
+          <input id="enabled" type="checkbox" data-setting="enabled" aria-label="Enable Captured Pieces" data-i18n-attr="aria-label:enableTitle" />
           <span class="switch-track"></span>
         </label>
       </header>
 
       <section class="preview" id="preview" aria-label="Preview of the captured-pieces tray">
         <div class="preview-head">
-          <span>Live preview</span>
+          <span data-i18n="livePreview">Live preview</span>
           <span class="preview-hint" id="previewHint">compact · example position</span>
         </div>
 
@@ -66,6 +66,7 @@
           <div class="lcp-compact-card">
             <div class="lcp-compact-main">
               <div class="lcp-row lcp-row--white lcp-row--leading">
+                <span class="lcp-side-dot lcp-row-dot" aria-hidden="true"></span>
                 <div class="lcp-tray">
                   <span class="lcp-piece lcp-piece--black lcp-piece--pawn"
                     ><span class="lcp-piece__glyph">♟</span></span
@@ -83,6 +84,7 @@
                 <span class="lcp-compact-score">+6</span>
               </div>
               <div class="lcp-row lcp-row--black lcp-row--trailing">
+                <span class="lcp-side-dot lcp-row-dot" aria-hidden="true"></span>
                 <div class="lcp-tray">
                   <span class="lcp-piece lcp-piece--white lcp-piece--pawn"
                     ><span class="lcp-piece__glyph">♟</span></span
@@ -122,7 +124,7 @@
           <div class="lcp-head">
             <span class="lcp-title">
               <span class="lcp-title-mark">♟</span>
-              Captured pieces
+              <span data-i18n="panelTitle">Captured pieces</span>
             </span>
             <div class="lcp-head-actions">
               <span class="lcp-status" data-leader="white">White +6</span>
@@ -150,7 +152,7 @@
           <div class="lcp-rows">
             <div class="lcp-row lcp-row--white lcp-row--leading">
               <div class="lcp-row-head">
-                <span class="lcp-row-label"><span class="lcp-side-dot"></span>White captured</span>
+                <span class="lcp-row-label"><span class="lcp-side-dot"></span><span data-i18n="whiteCaptured">White captured</span></span>
                 <span class="lcp-row-score">+6</span>
               </div>
               <div class="lcp-tray">
@@ -171,7 +173,7 @@
 
             <div class="lcp-row lcp-row--black lcp-row--trailing">
               <div class="lcp-row-head">
-                <span class="lcp-row-label"><span class="lcp-side-dot"></span>Black captured</span>
+                <span class="lcp-row-label"><span class="lcp-side-dot"></span><span data-i18n="blackCaptured">Black captured</span></span>
               </div>
               <div class="lcp-tray">
                 <span class="lcp-piece lcp-piece--white lcp-piece--pawn"
@@ -188,145 +190,198 @@
           <div class="lcp-legend">
             <span class="lcp-legend-item" data-preview-legend="advantage">
               <span class="lcp-legend-swatch lcp-legend-swatch--outline"></span>
-              <span>Gold = your material lead</span>
+              <span data-i18n="legendLead">Gold = your material lead</span>
             </span>
             <span class="lcp-legend-item" data-preview-legend="latest">
               <span class="lcp-legend-swatch lcp-legend-swatch--dot"></span>
-              <span>Red dot = last capture</span>
+              <span data-i18n="legendLatest">Red dot = last capture</span>
             </span>
           </div>
         </div>
       </section>
 
       <main class="settings">
-        <div class="section-label">Site integration</div>
+        <div class="section-label" data-i18n="sectionSite">Site integration</div>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Hide Lichess material markers</span>
-            <span class="setting-desc">Replaces the small abbreviated display</span>
+            <span class="setting-title" data-i18n="hideNative">Hide Lichess material markers</span>
+            <span class="setting-desc" data-i18n="hideNativeDesc">Replaces the small abbreviated display</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="hideNative" />
+            <input type="checkbox" data-setting="hideNative" aria-label="Hide Lichess material markers" data-i18n-attr="aria-label:hideNative" />
             <span class="switch-track"></span>
           </span>
         </label>
 
-        <div class="section-label">Tray appearance</div>
+        <div class="section-label" data-i18n="sectionTray">Tray appearance</div>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Compact tray</span>
-            <span class="setting-desc">Two slim rows; expand from the tray</span>
+            <span class="setting-title" data-i18n="compactMode">Compact tray</span>
+            <span class="setting-desc" data-i18n="compactModeDesc">Two slim rows; expand from the tray</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="compactMode" />
+            <input type="checkbox" data-setting="compactMode" aria-label="Compact tray" data-i18n-attr="aria-label:compactMode" />
             <span class="switch-track"></span>
           </span>
         </label>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Newest capture on the right</span>
+            <span class="setting-title" data-i18n="newestOnRight">Newest capture on the right</span>
             <span class="setting-desc" id="newestHint">Oldest → newest, left to right</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="newestOnRight" />
+            <input type="checkbox" data-setting="newestOnRight" aria-label="Newest capture on the right" data-i18n-attr="aria-label:newestOnRight" />
             <span class="switch-track"></span>
           </span>
         </label>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Align captured pieces left</span>
-            <span class="setting-desc">Independent of capture order; off aligns them right</span>
+            <span class="setting-title" data-i18n="alignLeft">Align captured pieces left</span>
+            <span class="setting-desc" data-i18n="alignLeftDesc">Independent of capture order; off aligns them right</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="alignLeft" />
+            <input type="checkbox" data-setting="alignLeft" aria-label="Align captured pieces left" data-i18n-attr="aria-label:alignLeft" />
             <span class="switch-track"></span>
           </span>
         </label>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Auto-width panel</span>
-            <span class="setting-desc">Fit the widest captured line; off = full width</span>
+            <span class="setting-title" data-i18n="autoWidth">Auto-width panel</span>
+            <span class="setting-desc" data-i18n="autoWidthDesc">Fit the widest captured line; off = full width</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="autoWidth" />
+            <input type="checkbox" data-setting="autoWidth" aria-label="Auto-width panel" data-i18n-attr="aria-label:autoWidth" />
             <span class="switch-track"></span>
           </span>
         </label>
 
         <label class="setting setting--select">
           <span class="setting-copy">
-            <span class="setting-title">Color scheme</span>
-            <span class="setting-desc">Classic, or match Lichess light/dark UI</span>
+            <span class="setting-title" data-i18n="colorScheme">Color scheme</span>
+            <span class="setting-desc" data-i18n="colorSchemeDesc">Classic, or match Lichess light/dark UI</span>
           </span>
-          <select class="settings-select" data-setting="colorScheme" aria-label="Color scheme">
-            <option value="classic">Classic</option>
-            <option value="lichess">Match Lichess</option>
+          <select class="settings-select" data-setting="colorScheme" aria-label="Color scheme" data-i18n-attr="aria-label:colorScheme">
+            <option value="classic" data-i18n="schemeClassic">Classic</option>
+            <option value="lichess" data-i18n="schemeLichess">Match Lichess</option>
           </select>
         </label>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Highlight material lead</span>
-            <span class="setting-desc">Gold if you lead, red-orange if opponent leads</span>
+            <span class="setting-title" data-i18n="highlightSurplus">Highlight material lead</span>
+            <span class="setting-desc" data-i18n="highlightSurplusDesc">Gold if you lead, red-orange if opponent leads</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="highlightSurplus" />
+            <input type="checkbox" data-setting="highlightSurplus" aria-label="Highlight material lead" data-i18n-attr="aria-label:highlightSurplus" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <div class="setting setting--dim" id="dimSetting">
+          <span class="setting-copy setting-copy--dim">
+            <span class="setting-title" data-i18n="dimMatched">Dim matched captures</span>
+            <span class="dim-slider" id="dimSlider">
+              <span class="dim-slider-track"><span class="dim-slider-fill" id="dimSliderFill"></span></span>
+              <input type="range" id="dimStrength" class="dim-slider-input" data-setting="dimStrength" min="0" max="100" step="1" aria-label="Dim matched strength" data-i18n-attr="aria-label:dimMatchedDesc" />
+            </span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="dimMatched" aria-label="Dim matched captures" data-i18n-attr="aria-label:dimMatched" />
+            <span class="switch-track"></span>
+          </span>
+        </div>
+
+        <div class="section-label" data-i18n="sectionPieces">Pieces &amp; layout</div>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="topMatchesBoard">Top row follows the board</span>
+            <span class="setting-desc" data-i18n="topMatchesBoardDesc">Top row = player at the top of the board</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="topMatchesBoard" aria-label="Top row follows the board" data-i18n-attr="aria-label:topMatchesBoard" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="setting setting--select">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="capturePosition">Position</span>
+            <span class="setting-desc" data-i18n="capturePositionDesc">Where captured pieces are shown</span>
+          </span>
+          <select class="settings-select" data-setting="capturePosition" aria-label="Position" data-i18n-attr="aria-label:capturePosition">
+            <option value="right" data-i18n="positionRight">Right only</option>
+            <option value="names" data-i18n="positionNames">Under names only</option>
+            <option value="both" data-i18n="positionBoth">Both</option>
+          </select>
+        </label>
+
+        <label class="setting setting--select">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="compactDot">Compact row color dots</span>
+            <span class="setting-desc" data-i18n="compactDotDesc">Player-colour marker in the compact tray</span>
+          </span>
+          <select class="settings-select" data-setting="compactDot" aria-label="Compact row color dots" data-i18n-attr="aria-label:compactDot">
+            <option value="none" data-i18n="dotNone">None</option>
+            <option value="inside" data-i18n="dotInside">Inside row</option>
+            <option value="left" data-i18n="dotLeft">Left of row</option>
+          </select>
+        </label>
+
+        <label class="setting setting--select">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="pieceOrder">Piece order</span>
+            <span class="setting-desc" data-i18n="pieceOrderDesc">Chronological or Chess.com-type grouping</span>
+          </span>
+          <select class="settings-select" data-setting="pieceOrder" aria-label="Piece order" data-i18n-attr="aria-label:pieceOrder">
+            <option value="chronological" data-i18n="orderChronological">Chronological</option>
+            <option value="chesscom" data-i18n="orderChesscom">Chess.com grouped</option>
+          </select>
+        </label>
+
+        <label class="setting">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="useLichessPieces">Match my Lichess piece set</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" data-setting="useLichessPieces" aria-label="Match my Lichess piece set" data-i18n-attr="aria-label:useLichessPieces" />
             <span class="switch-track"></span>
           </span>
         </label>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Dim matched captures</span>
+            <span class="setting-title" data-i18n="showScores">Row score badges</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="dimMatched" />
+            <input type="checkbox" data-setting="showScores" aria-label="Row score badges" data-i18n-attr="aria-label:showScores" />
             <span class="switch-track"></span>
           </span>
         </label>
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title">Match my Lichess piece set</span>
+            <span class="setting-title" data-i18n="showLegend">Show legend</span>
           </span>
           <span class="switch">
-            <input type="checkbox" data-setting="useLichessPieces" />
-            <span class="switch-track"></span>
-          </span>
-        </label>
-
-        <label class="setting">
-          <span class="setting-copy">
-            <span class="setting-title">Row score badges</span>
-          </span>
-          <span class="switch">
-            <input type="checkbox" data-setting="showScores" />
-            <span class="switch-track"></span>
-          </span>
-        </label>
-
-        <label class="setting">
-          <span class="setting-copy">
-            <span class="setting-title">Show legend</span>
-          </span>
-          <span class="switch">
-            <input type="checkbox" data-setting="showLegend" />
+            <input type="checkbox" data-setting="showLegend" aria-label="Show legend" data-i18n-attr="aria-label:showLegend" />
             <span class="switch-track"></span>
           </span>
         </label>
       </main>
 
       <footer class="footer">
-        <button type="button" class="reset" id="reset">Reset to defaults</button>
-        <span class="footer-note" id="saveNote" role="status" aria-live="polite">Standard chess · live, TV, analysis &amp; puzzles</span>
+        <button type="button" class="reset" id="reset" data-i18n="resetDefaults">Reset to defaults</button>
+        <span class="footer-note" id="saveNote" role="status" aria-live="polite" data-i18n="footerNote">Standard chess · live, TV, analysis &amp; puzzles</span>
       </footer>
     </div>
 
+    <script src="src/i18n.js"></script>
     <script src="src/settings.js"></script>
     <script src="src/popup.js"></script>
   </body>

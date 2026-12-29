@@ -13,7 +13,7 @@
 
 An unofficial, lightweight browser extension for **Microsoft Edge, Google Chrome and other Chromium browsers on Windows** that adds a clear captured-pieces tray to [lichess.org](https://lichess.org). It is free, open source, and has no tracking, no analytics and no network requests.
 
-It shows **every** captured piece for both sides in **capture order**, marks the game's **overall most recent capture** with a red dot, and highlights unmatched material pieces with a clean **piece-shaped outline and tint**:
+It shows **every** captured piece for both sides, with the rows following the board orientation by default, the game's **overall most recent capture** marked with a red dot, and unmatched material pieces highlighted with a clean **piece-shaped outline and tint**:
 
 - **Gold** when **you** have the material advantage.
 - **Red-orange** when your **opponent** has the advantage.
@@ -45,7 +45,7 @@ I checked the official site and the main existing enhancement options before bui
 ### Two modes: compact (default) and full
 
 - **Compact mode** (default) saves vertical space for the move list:
-  - Exactly **two slim rows** inside a bordered card and nothing else: the light row for captured black pieces (taken by White) and the dark row for captured white pieces (taken by Black).
+  - Exactly **two slim rows** inside a bordered card and nothing else: the row of the player at the top of the board is on top, so if you play Black the White row is on top and if you play White the Black row is on top (can be turned off to lock the White row on top). Each row shows the pieces captured by that side.
   - **No header, no row labels, no legend.** The card is about **73px** tall at Lichess's desktop side-column width.
   - The **score badge** (`+3` or `=`) sits at the right edge of the **leading side's row**, colored by who leads relative to you.
   - The **unfold chevron button** sits **outside the card border** on the right, so it does not steal the score badge's row slot or add height beyond the two rows.
@@ -56,8 +56,14 @@ I checked the official site and the main existing enhancement options before bui
   - Expand from compact via the tray's outside chevron button, or turn **Compact tray** off in the popup.
   - Collapse from the full header's chevron button, or turn **Compact tray** on in the popup.
 - **Color schemes**:
-  - **Classic** (default): the original dark tray with gold/red-orange accents.
-  - **Match Lichess**: light/dark flat styling that follows the page's current Lichess theme. In dark mode the black-piece row uses Lichess's muted light grey and the white-piece row uses the game-info card background; in light mode both rows use restrained Lichess greys. The compact area has no enclosing outline — only a vertical divider between the rows and the unfold button, spaced evenly between them and coloured like the unfold button. The divider is vertically inset to run from where the top row's rounded corner becomes straight down to where the bottom row's straight edge begins rounding. Golden outline glows around the tray and rows are disabled; the material-lead badge and piece outlines keep their gold/red-orange meaning.
+  - **Match Lichess** (default): light/dark flat styling that follows the page's current Lichess theme. In dark mode the black-piece row uses Lichess's muted light grey and the white-piece row uses the game-info card background; in light mode both rows use restrained Lichess greys. The compact area has no enclosing outline — only a vertical divider between the rows and the unfold button, spaced evenly between them and coloured like the unfold button. The divider is vertically inset to run from where the top row's rounded corner becomes straight down to where the bottom row's straight edge begins rounding. Golden outline glows around the tray and rows are disabled; the material-lead badge and piece outlines keep their gold/red-orange meaning.
+  - **Classic**: the original dark tray with gold/red-orange accents.
+- **More layout options**:
+  - **Position**: show the tray on the right only, under player nicknames only (each player's captures directly under their name, with a score badge for the leader), or in both places.
+  - **Compact row colour dots**: none, inside the row's top-left corner, or Lichess-style just left of the row.
+  - **Dim matched captures**: when enabled, the label itself becomes a draggable fill slider that controls how translucent matched pieces become.
+  - **Piece order**: chronological, or Chess.com-style grouping by type (pawns, bishops, knights, rooks, queens) with identical pieces tightly stacked.
+  - **Interface language** follows the Lichess language setting automatically (20 major Lichess languages; unsupported languages fall back to English).
 - The chosen mode, alignment and color scheme are saved and synced across tabs; expanding/collapsing on the page also updates the open popup.
 
 <p>
@@ -165,7 +171,7 @@ The extension is Manifest V3 and needs Chromium 111 or newer. Store listings are
 
 - **Microsoft Edge Add-ons:** free listing, pending certification. Link will be added here once approved.
 - **Google Chrome Web Store:** one-time registration required; Edge Add-ons listings cannot be installed in Chrome. Until the Chrome listing is live, use the GitHub release ZIP with “Load unpacked” below (or Edge, which can also install from the Chrome Web Store once that listing exists).
-- **GitHub Releases:** download `captured-pieces-for-lichess-v1.0.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
+- **GitHub Releases:** download `captured-pieces-for-lichess-v1.1.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
 
 ### Microsoft Edge (store)
 
@@ -173,7 +179,7 @@ Once the Edge Add-ons listing is live, open its page in Microsoft Edge and click
 
 ### Microsoft Edge (developer / unpacked)
 
-1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.0.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
+1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.1.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
 2. Open **`edge://extensions`** in Edge.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json` (for this workspace: `L:\projects\web\lichess`).
@@ -292,7 +298,7 @@ Requirements: Node.js 20+ (developed on Node 24) and npm on Windows.
 npm install          # only needed for tests/tooling (runtime has no dependencies)
 npm test             # 41 unit tests for capture math, SAN replay, hover details, rows, advantage perspective, settings
 npm run test:e2e     # real extension in Edge + deterministic fixture + real lichess.org smoke tests
-npm run pack         # builds dist/captured-pieces-for-lichess-v1.0.0.zip
+npm run pack         # builds dist/captured-pieces-for-lichess-v1.1.0.zip
 node scripts/render-icons.mjs   # regenerates icons/*.png from icons/icon.svg
 node scripts/make-assets.mjs    # regenerates store/*.png and docs/hero.png from screenshots/icons
 ```

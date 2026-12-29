@@ -14,6 +14,9 @@
   'use strict';
 
   const ROLES = Object.freeze(['pawn', 'knight', 'bishop', 'rook', 'queen']);
+  // Chess.com groups captured pieces by type, with same-value minor pieces
+  // ordered bishop before knight (matching its captured-pieces row).
+  const CHESSCOM_ROLE_ORDER = Object.freeze(['pawn', 'bishop', 'knight', 'rook', 'queen']);
   const VALUES = Object.freeze({ pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9 });
   const PROMO_ROLE = Object.freeze({ Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' });
   const PIECE_LETTER_ROLE = Object.freeze({
@@ -825,13 +828,26 @@
     }));
 
     const display = newestOnRight ? chronological : chronological.slice().reverse();
+    const pieceOrder = options && options.pieceOrder === 'chesscom' ? 'chesscom' : 'chronological';
+    const rowFor = (side) => display.filter((piece) => piece.side === side);
+    const groupedRow = (pieces) => {
+      if (pieceOrder !== 'chesscom') return pieces;
+      const groups = [];
+      for (const role of CHESSCOM_ROLE_ORDER) {
+        for (const piece of pieces) {
+          if (piece.role === role) groups.push(piece);
+        }
+      }
+      return groups;
+    };
 
     return {
       rows: {
-        white: display.filter((piece) => piece.side === 'white'),
-        black: display.filter((piece) => piece.side === 'black')
+        white: groupedRow(rowFor('white')),
+        black: groupedRow(rowFor('black'))
       },
       newestOnRight: newestOnRight,
+      pieceOrder: pieceOrder,
       hasLatest: lastOverall >= 0
     };
   }
@@ -850,6 +866,7 @@
 
   return Object.freeze({
     ROLES: ROLES,
+    CHESSCOM_ROLE_ORDER: CHESSCOM_ROLE_ORDER,
     VALUES: VALUES,
     emptyRoleCounts: emptyRoleCounts,
     defaultInitial: defaultInitial,

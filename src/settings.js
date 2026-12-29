@@ -14,6 +14,9 @@
 
   const STORAGE_KEY = 'lcpSettingsV1';
   const COLOR_SCHEMES = Object.freeze(['classic', 'lichess']);
+  const COMPACT_DOTS = Object.freeze(['none', 'inside', 'left']);
+  const CAPTURE_POSITIONS = Object.freeze(['right', 'names', 'both']);
+  const PIECE_ORDERS = Object.freeze(['chronological', 'chesscom']);
 
   const DEFAULTS = Object.freeze({
     enabled: true,
@@ -22,15 +25,26 @@
     newestOnRight: true,
     alignLeft: true,
     autoWidth: true,
-    colorScheme: 'classic',
+    colorScheme: 'lichess',
     highlightSurplus: true,
     dimMatched: false,
+    dimStrength: 60,
     showScores: true,
     showLegend: true,
-    useLichessPieces: true
+    useLichessPieces: true,
+    topMatchesBoard: true,
+    compactDot: 'none',
+    capturePosition: 'right',
+    pieceOrder: 'chronological'
   });
 
   const KEYS = Object.keys(DEFAULTS);
+
+  function normalizeNumber(value, fallback, min, max) {
+    const number = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(number)));
+  }
 
   function normalize(raw) {
     const source = raw && typeof raw === 'object' ? raw : {};
@@ -38,6 +52,14 @@
     for (const key of KEYS) {
       if (key === 'colorScheme') {
         result[key] = COLOR_SCHEMES.includes(source[key]) ? source[key] : DEFAULTS[key];
+      } else if (key === 'compactDot') {
+        result[key] = COMPACT_DOTS.includes(source[key]) ? source[key] : DEFAULTS[key];
+      } else if (key === 'capturePosition') {
+        result[key] = CAPTURE_POSITIONS.includes(source[key]) ? source[key] : DEFAULTS[key];
+      } else if (key === 'pieceOrder') {
+        result[key] = PIECE_ORDERS.includes(source[key]) ? source[key] : DEFAULTS[key];
+      } else if (key === 'dimStrength') {
+        result[key] = normalizeNumber(source[key], DEFAULTS[key], 0, 100);
       } else {
         result[key] = typeof source[key] === 'boolean' ? source[key] : DEFAULTS[key];
       }
@@ -118,6 +140,9 @@
   return Object.freeze({
     STORAGE_KEY: STORAGE_KEY,
     COLOR_SCHEMES: COLOR_SCHEMES,
+    COMPACT_DOTS: COMPACT_DOTS,
+    CAPTURE_POSITIONS: CAPTURE_POSITIONS,
+    PIECE_ORDERS: PIECE_ORDERS,
     DEFAULTS: DEFAULTS,
     normalize: normalize,
     cloneDefaults: cloneDefaults,

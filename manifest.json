@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Captured Pieces for Lichess",
   "short_name": "Captured Pieces",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "See every captured piece in order on lichess.org - compact tray, last-capture dot, gold/red material lead outlines.",
   "minimum_chrome_version": "111",
   "icons": {
@@ -25,7 +25,7 @@
   "content_scripts": [
     {
       "matches": ["https://lichess.org/*"],
-      "js": ["src/logic.js", "src/settings.js", "src/content.js"],
+      "js": ["src/logic.js", "src/i18n.js", "src/settings.js", "src/content.js"],
       "css": ["src/content.css"],
       "run_at": "document_idle"
     }

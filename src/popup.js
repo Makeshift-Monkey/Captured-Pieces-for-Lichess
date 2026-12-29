@@ -2,7 +2,12 @@
   'use strict';
 
   const Settings = globalThis.LCPSettings;
+  const I18n = globalThis.LCPI18n;
   if (!Settings) return;
+
+  function t(key, vars) {
+    return I18n ? I18n.t(key, vars) : key;
+  }
 
   const controls = [...document.querySelectorAll('[data-setting]')];
   const preview = document.getElementById('preview');
@@ -12,11 +17,19 @@
     full: preview.querySelector('[data-preview-panel="full"]')
   };
   const newestHint = document.getElementById('newestHint');
+  const dimSetting = document.getElementById('dimSetting');
+  const dimToggle = dimSetting ? dimSetting.querySelector('[data-setting="dimMatched"]') : null;
+  const dimSliderFill = document.getElementById('dimSliderFill');
+  const dimStrength = document.getElementById('dimStrength');
   const resetButton = document.getElementById('reset');
   const saveNote = document.getElementById('saveNote');
-  const defaultNote = saveNote.textContent;
+  let defaultNote = saveNote.textContent;
   let settings = Settings.cloneDefaults();
   let noteTimer = null;
+
+  function dimOpacity() {
+    return Math.max(0.12, 1 - (Number(settings.dimStrength || 0) / 100) * 0.85);
+  }
 
   function applyPreview() {
     const activeMode = settings.compactMode ? 'compact' : 'full';
@@ -28,6 +41,13 @@
     document.documentElement.classList.toggle('lcp-scheme-light', false);
     document.documentElement.classList.toggle('lcp-auto-width', !!settings.autoWidth);
 
+    if (dimSetting) {
+      dimSetting.classList.toggle('is-active', !!settings.dimMatched);
+    }
+    if (dimSliderFill) {
+      dimSliderFill.style.width = Math.max(0, Math.min(100, Number(settings.dimStrength) || 0)) + '%';
+    }
+
     for (const [mode, panel] of Object.entries(previewPanels)) {
       if (!panel) continue;
       panel.hidden = mode !== activeMode;
@@ -37,10 +57,38 @@
       panel.classList.toggle('lcp-preview--newest-left', !settings.newestOnRight);
       panel.classList.toggle('lcp-preview--align-left', !!settings.alignLeft);
       panel.classList.toggle('lcp-preview--align-right', !settings.alignLeft);
+      // The preview position shows the player as White (bottom of the board).
+      panel.classList.toggle('lcp-rows-flipped', !!settings.topMatchesBoard);
+      panel.classList.toggle('lcp-dot-inside', settings.compactDot === 'inside');
+      panel.classList.toggle('lcp-dot-left', settings.compactDot === 'left');
+      panel.style.setProperty('--lcp-dim-opacity', String(dimOpacity()));
+
+      const roles = ['pawn', 'knight', 'bishop', 'rook', 'queen'];
+      panel.querySelectorAll('.lcp-tray').forEach((tray) => {
+        let previousRole = null;
+        [...tray.querySelectorAll('.lcp-piece')].forEach((piece) => {
+          piece.classList.remove('lcp-piece--stacked', 'lcp-piece--group-start');
+          const role =
+            roles.find((candidate) => piece.classList.contains('lcp-piece--' + candidate)) || '';
+          if (settings.pieceOrder === 'chesscom') {
+            if (previousRole === role) piece.classList.add('lcp-piece--stacked');
+            else if (previousRole !== null) piece.classList.add('lcp-piece--group-start');
+          }
+          previousRole = role;
+        });
+      });
 
       panel.querySelectorAll('.lcp-row-score').forEach((score) => {
         score.hidden = !settings.showScores;
       });
+      const status = panel.querySelector('.lcp-status');
+      if (status) status.textContent = t('statusWhiteLead', { n: 6 });
+      const compactScore = panel.querySelector('.lcp-compact-score');
+      if (compactScore) {
+        const title = t('badgePlayerLead', { n: 6 });
+        compactScore.title = title;
+        compactScore.setAttribute('aria-label', title);
+      }
 
       const legend = panel.querySelector('.lcp-legend');
       if (legend) {
@@ -52,14 +100,14 @@
       }
     }
 
-    previewHint.textContent = activeMode + ' · example position';
-    newestHint.textContent = settings.newestOnRight
-      ? 'Oldest → newest, left to right'
-      : 'Newest → oldest, left to right';
+    previewHint.textContent = activeMode === 'compact' ? t('previewCompact') : t('previewFull');
+    newestHint.textContent = settings.newestOnRight ? t('newestRightDesc') : t('newestLeftDesc');
   }
 
   function readControl(control) {
-    return control.type === 'checkbox' ? !!control.checked : String(control.value);
+    if (control.type === 'checkbox') return !!control.checked;
+    if (control.type === 'range') return Number(control.value);
+    return String(control.value);
   }
 
   function writeControl(control, value) {
@@ -107,18 +155,42 @@
   }
 
   for (const control of controls) {
+    if (control.type === 'range') {
+      control.addEventListener('input', () => {
+        settings.dimStrength = Settings.normalize(
+          Object.assign({}, settings, { dimStrength: Number(control.value) })
+        ).dimStrength;
+        applyPreview();
+      });
+    }
     control.addEventListener('change', () => {
       const key = control.dataset.setting;
       settings[key] = readControl(control);
       render();
-      persist('Saved');
+      persist(t('saved'));
+    });
+  }
+
+  // Clicking the "Dim matched" label area controls the slider while the
+  // option is on (so disabling requires clicking the switch itself). While it
+  // is off the same text area still toggles the option on.
+  if (dimSetting) {
+    const copy = dimSetting.querySelector('.setting-copy--dim');
+    copy.addEventListener('click', (event) => {
+      if (event.target && event.target.closest && event.target.closest('.dim-slider')) return;
+      if (settings.dimMatched) return;
+      if (!dimToggle) return;
+      dimToggle.checked = !dimToggle.checked;
+      settings.dimMatched = dimToggle.checked;
+      render();
+      persist(t('saved'));
     });
   }
 
   resetButton.addEventListener('click', () => {
     settings = Settings.cloneDefaults();
     render();
-    persist('Defaults restored');
+    persist(t('defaultsRestored'));
   });
 
   // The expand/collapse buttons on the tray change compactMode in storage;
@@ -128,8 +200,28 @@
     render();
   });
 
-  Settings.load().then((loaded) => {
+  function refreshLanguage() {
+    if (!I18n) return;
+    I18n.applyToDocument(document);
+    defaultNote = I18n.t('footerNote');
+    if (!noteTimer) saveNote.textContent = defaultNote;
+  }
+
+  Promise.all([
+    Settings.load(),
+    I18n ? I18n.loadPopupLang() : Promise.resolve('en')
+  ]).then(([loaded]) => {
     settings = loaded;
+    refreshLanguage();
     render();
   });
+
+  if (I18n && typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== 'local' || !changes || !changes[I18n.STORAGE_KEY]) return;
+      I18n.setLanguage(changes[I18n.STORAGE_KEY].newValue);
+      refreshLanguage();
+      render();
+    });
+  }
 })();
