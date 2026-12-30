@@ -43,7 +43,7 @@ const DEFAULT_CONTROLS = {
   alignLeft: true,
   autoWidth: true,
   colorScheme: 'lichess',
-  hoverColor: 'red',
+  hoverColor: 'purple',
   highlightSurplus: true,
   dimMatched: false,
   dimStrength: '60',
@@ -1392,7 +1392,7 @@ async function main() {
 
     // Hovering a captured piece highlights its capture square, the capturing
     // piece (in the tray if it was captured later, or on the board if alive),
-    // the capturing move in the list, and a solid red silhouette outline.
+    // the capturing move in the list, and a solid purple silhouette outline.
     await page.locator('.lcp-row--white .lcp-piece[data-ply="3"]').hover();
     await sleep(80);
     const hoverTrayCapturer = await page.evaluate(() => {
@@ -1433,8 +1433,8 @@ async function main() {
       /lcp-outline-(?:player|enemy|even)/,
       'matched piece is outlined around the figure itself, not a surplus outline'
     );
-    assert.equal(hoverTrayCapturer.outlineColor.toUpperCase(), '#FF2F2F', 'hover highlight uses the saturated red dot colour');
-    assert.equal(hoverTrayCapturer.hoverOutlineFlood.toLowerCase(), '#ff2f2f', 'hover outline SVG filter is saturated red');
+    assert.equal(hoverTrayCapturer.outlineColor.toUpperCase(), '#B56CFF', 'hover highlight uses the default purple colour');
+    assert.equal(hoverTrayCapturer.hoverOutlineFlood.toLowerCase(), '#b56cff', 'hover outline SVG filter is purple');
     assert.equal(hoverTrayCapturer.squareHidden, false, 'captured square overlay is visible');
     assert.equal(hoverTrayCapturer.squareLeft, '37.5%', 'd5 square overlay left position');
     assert.equal(hoverTrayCapturer.squareTop, '37.5%', 'd5 square overlay top position');
@@ -1562,7 +1562,7 @@ async function main() {
     assert.match(clickShow.iconClass || '', /lcp-piece--queen/, 'click annotation icon is the black queen');
     assert.equal(clickShow.moveText, 'Qxd5', 'first click highlights the capturing move');
     assert.equal(clickShow.hoveredPly, '4', 'clicked figure is outlined while the pointer is on it');
-    assert.match(clickShow.outlineFilter || '', /lcp-outline-hover/, 'clicked figure keeps the solid red silhouette outline');
+    assert.match(clickShow.outlineFilter || '', /lcp-outline-hover/, 'clicked figure keeps the solid purple silhouette outline');
     assert.equal(clickShow.tipPlacement, 'top', 'annotation prefers the space above the tray');
     assert.equal(clickShow.tipAboveTray, true, 'annotation sits above both tray rows without covering them');
 
@@ -2290,8 +2290,13 @@ async function main() {
     assert.deepEqual(dotsOff, ['none', 'none'], 'compact dots are hidden when the toggle is off');
 
     // Hover highlight colour setting drives the CSS variable and SVG filter.
+    // Purple is the default; switch to blue and back to verify updates.
+    await waitForClass(page, 'html', 'lcp-hover-purple', true, 4000);
+    await setToggle('hoverColor', 'blue');
+    await waitForClass(page, 'html', 'lcp-hover-blue', true, 4000);
     await setToggle('hoverColor', 'purple');
     await waitForClass(page, 'html', 'lcp-hover-purple', true, 4000);
+    await sleep(220);
     await page.locator('.lcp-row--white .lcp-piece[data-ply="3"]').hover();
     await sleep(100);
     const purpleHover = await page.evaluate(() => {
@@ -2307,7 +2312,11 @@ async function main() {
       };
     });
     assert.equal(purpleHover.color.toUpperCase(), '#B56CFF', 'purple hover CSS variable is applied');
-    assert.match(purpleHover.filter || '', /lcp-outline-hover/, 'hovered piece uses the hover outline filter');
+    assert.match(
+      purpleHover.filter || '',
+      /lcp-outline-hover/,
+      'hovered piece uses the hover outline filter: ' + JSON.stringify(purpleHover)
+    );
     assert.equal(purpleHover.floodColor, 'rgb(181, 108, 255)', 'hover outline SVG flood colour follows the setting');
     assert.match(purpleHover.squareShadow || '', /181, 108, 255/, 'captured-square highlight follows the setting');
     const popupHoverPreview = await popup.evaluate(() => {
@@ -2321,8 +2330,6 @@ async function main() {
     assert.equal(popupHoverPreview.rootClass, true, 'popup preview mirrors the hover colour');
     await page.mouse.move(0, 0);
     await sleep(80);
-    await setToggle('hoverColor', 'red');
-    await waitForClass(page, 'html', 'lcp-hover-purple', false, 4000);
 
     // Active compact popup preview mirrors the toggles.
     const previewLeft = await popup.evaluate(() => {

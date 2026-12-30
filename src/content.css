@@ -3,11 +3,11 @@
    All rules are prefixed lcp- / scoped under html.lcp-* to avoid site clashes.
    ========================================================================== */
 
-/* Hover highlight colours for captured-piece details. Defaults to the
-   saturated red of the last-capture dot; the setting swaps the accent while
-   the soft/square variants derive from it automatically. */
+/* Hover highlight colours for captured-piece details. Defaults to purple;
+   the setting swaps the accent while the soft/square variants derive from it
+   automatically. */
 html {
-  --lcp-hover: #ff2f2f;
+  --lcp-hover: #b56cff;
   --lcp-hover-soft: color-mix(in srgb, var(--lcp-hover) 26%, transparent);
   --lcp-hover-square: color-mix(in srgb, var(--lcp-hover) 42%, transparent);
   --lcp-schematic-grey: #d6e0ec;

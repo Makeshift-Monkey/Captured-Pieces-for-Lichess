@@ -63,7 +63,7 @@
     schematicPieces: false,
     topMatchesBoard: true,
     compactDot: false,
-    hoverColor: 'red',
+    hoverColor: 'purple',
     capturePosition: 'right',
     pieceOrder: 'chronological',
     eloMode: 'none'

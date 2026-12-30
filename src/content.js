@@ -2379,6 +2379,11 @@
     root.classList.toggle('lcp-scheme-dark', scheme === 'dark');
     root.classList.toggle('lcp-scheme-light', scheme === 'light');
     root.classList.toggle('lcp-auto-width', !!settings.autoWidth);
+    const hoverFlood = document.querySelector('#lcp-outline-hover feFlood');
+    if (hoverFlood) {
+      const hoverColor = getComputedStyle(root).getPropertyValue('--lcp-hover').trim();
+      if (hoverColor) hoverFlood.setAttribute('flood-color', hoverColor);
+    }
     root.classList.toggle('lcp-position-right', settings.capturePosition === 'right');
     root.classList.toggle('lcp-position-names', settings.capturePosition === 'names');
     root.classList.toggle('lcp-position-both', settings.capturePosition === 'both');

@@ -41,7 +41,7 @@
     even: '#b7cde4'
   });
   const OUTLINE_RADIUS = 1.4;
-  const HOVER_OUTLINE_COLOR = '#ff2f2f';
+  const HOVER_OUTLINE_COLOR = '#b56cff';
   const HOVER_OUTLINE_RADIUS = 1.1;
   const OUTLINE_DIRECTIONS = 16;
 

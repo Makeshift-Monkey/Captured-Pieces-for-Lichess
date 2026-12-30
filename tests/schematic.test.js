@@ -23,7 +23,7 @@ test('outline filters use constant-radius multi-direction dilation', () => {
     ['player', '#ffc247'],
     ['enemy', '#ff6b3d'],
     ['even', '#b7cde4'],
-    ['hover', '#ff2f2f']
+    ['hover', '#b56cff']
   ]) {
     assert.match(markup, new RegExp(`<filter id="lcp-outline-${name}"`));
     assert.match(markup, new RegExp(`flood-color="${color}"`));

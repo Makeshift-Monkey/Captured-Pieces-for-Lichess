@@ -33,7 +33,7 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
     schematicPieces: false,
     topMatchesBoard: true,
     compactDot: false,
-    hoverColor: 'red',
+    hoverColor: 'purple',
     capturePosition: 'right',
     pieceOrder: 'chronological',
     eloMode: 'none'
@@ -48,7 +48,7 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
   assert.equal(Settings.normalize({ hoverColor: 'purple' }).hoverColor, 'purple');
   assert.equal(Settings.normalize({ hoverColor: 'blue' }).hoverColor, 'blue');
   assert.equal(Settings.normalize({ hoverColor: 'green' }).hoverColor, 'green');
-  assert.equal(Settings.normalize({ hoverColor: 'neon' }).hoverColor, 'red');
+  assert.equal(Settings.normalize({ hoverColor: 'neon' }).hoverColor, 'purple');
   assert.equal(Settings.normalize({ capturePosition: 'both' }).capturePosition, 'both');
   assert.equal(Settings.normalize({ capturePosition: 'left' }).capturePosition, 'left');
   assert.equal(Settings.normalize({ capturePosition: 'rightLeft' }).capturePosition, 'rightLeft');
