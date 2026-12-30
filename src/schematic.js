@@ -41,6 +41,8 @@
     even: '#b7cde4'
   });
   const OUTLINE_RADIUS = 1.4;
+  const HOVER_OUTLINE_COLOR = '#ff2f2f';
+  const HOVER_OUTLINE_RADIUS = 1.1;
   const OUTLINE_DIRECTIONS = 16;
 
   function svg(role) {
@@ -52,16 +54,17 @@
     );
   }
 
-  function outlineFilter(name, color) {
+  function outlineFilter(name, color, radius) {
     // Circle-shaped dilation: union the alpha silhouette with shifted copies
     // sampled around a circle. This keeps tiny details (crown spikes, blobs)
     // and adds the same stroke width to every edge without thickening
     // concavities the way a blurred threshold does.
+    const offsetRadius = radius == null ? OUTLINE_RADIUS : radius;
     const offsets = [];
     for (let i = 0; i < OUTLINE_DIRECTIONS; i += 1) {
       const angle = (Math.PI * 2 * i) / OUTLINE_DIRECTIONS;
-      const dx = Number((Math.cos(angle) * OUTLINE_RADIUS).toFixed(3));
-      const dy = Number((Math.sin(angle) * OUTLINE_RADIUS).toFixed(3));
+      const dx = Number((Math.cos(angle) * offsetRadius).toFixed(3));
+      const dy = Number((Math.sin(angle) * offsetRadius).toFixed(3));
       offsets.push({ dx: dx || 0, dy: dy || 0, result: `offset${i}` });
     }
     const offsetNodes = offsets
@@ -82,9 +85,11 @@
   }
 
   function outlineFilters() {
-    const defs = Object.entries(OUTLINE_COLORS)
-      .map(([name, color]) => outlineFilter(name, color))
-      .join('');
+    const defs =
+      Object.entries(OUTLINE_COLORS)
+        .map(([name, color]) => outlineFilter(name, color))
+        .join('') +
+      outlineFilter('hover', HOVER_OUTLINE_COLOR, HOVER_OUTLINE_RADIUS);
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" class="lcp-outline-defs" width="0" height="0" aria-hidden="true" focusable="false">' +
       '<defs>' +
@@ -95,6 +100,7 @@
 
   return Object.freeze({
     SHAPES: SHAPES,
+    HOVER_OUTLINE_COLOR: HOVER_OUTLINE_COLOR,
     svg: svg,
     outlineFilters: outlineFilters
   });

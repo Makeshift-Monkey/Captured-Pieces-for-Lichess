@@ -77,7 +77,14 @@
   function applyPreview() {
     const activeMode = settings.compactMode ? 'compact' : 'full';
     const fit = settings.colorScheme === 'lichess';
+    const hoverColors = Settings.HOVER_COLORS || ['red', 'purple', 'blue', 'green'];
 
+    for (const color of hoverColors) {
+      document.documentElement.classList.toggle(
+        'lcp-hover-' + color,
+        settings.hoverColor === color
+      );
+    }
     document.documentElement.classList.toggle('lcp-color-lichess', fit);
     document.documentElement.classList.toggle('lcp-color-classic', !fit);
     document.documentElement.classList.toggle('lcp-scheme-dark', true);
@@ -111,8 +118,7 @@
       panel.classList.toggle('lcp-preview--align-right', !settings.alignLeft);
       // The preview position shows the player as White (bottom of the board).
       panel.classList.toggle('lcp-rows-flipped', !!settings.topMatchesBoard);
-      panel.classList.toggle('lcp-dot-inside', settings.compactDot === 'inside');
-      panel.classList.toggle('lcp-dot-left', settings.compactDot === 'left');
+      panel.classList.toggle('lcp-dot-left', !!settings.compactDot);
       panel.style.setProperty('--lcp-dim-opacity', String(dimOpacity()));
 
       const roles = ['pawn', 'knight', 'bishop', 'rook', 'queen'];

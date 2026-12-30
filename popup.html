@@ -211,17 +211,6 @@
 
         <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title" data-i18n="compactMode">Compact tray</span>
-            <span class="setting-desc" data-i18n="compactModeDesc">Two slim rows; expand from the tray</span>
-          </span>
-          <span class="switch">
-            <input type="checkbox" data-setting="compactMode" aria-label="Compact tray" data-i18n-attr="aria-label:compactMode" />
-            <span class="switch-track"></span>
-          </span>
-        </label>
-
-        <label class="setting">
-          <span class="setting-copy">
             <span class="setting-title" data-i18n="newestOnRight">Newest capture on the right</span>
             <span class="setting-desc" id="newestHint">Oldest → newest, left to right</span>
           </span>
@@ -261,6 +250,19 @@
           <select class="settings-select" data-setting="colorScheme" aria-label="Color scheme" data-i18n-attr="aria-label:colorScheme">
             <option value="classic" data-i18n="schemeClassic">Classic</option>
             <option value="lichess" data-i18n="schemeLichess">Match Lichess</option>
+          </select>
+        </label>
+
+        <label class="setting setting--select">
+          <span class="setting-copy">
+            <span class="setting-title" data-i18n="hoverColor">Highlight color</span>
+            <span class="setting-desc" data-i18n="hoverColorDesc">Outline, square and move tint for a captured piece</span>
+          </span>
+          <select class="settings-select" data-setting="hoverColor" aria-label="Highlight color" data-i18n-attr="aria-label:hoverColor">
+            <option value="red" data-i18n="hoverRed">Red</option>
+            <option value="purple" data-i18n="hoverPurple">Purple</option>
+            <option value="blue" data-i18n="hoverBlue">Blue</option>
+            <option value="green" data-i18n="hoverGreen">Green</option>
           </select>
         </label>
 
@@ -330,16 +332,15 @@
           </select>
         </label>
 
-        <label class="setting setting--select">
+        <label class="setting">
           <span class="setting-copy">
-            <span class="setting-title" data-i18n="compactDot">Compact row color dots</span>
-            <span class="setting-desc" data-i18n="compactDotDesc">Player-colour marker in the compact tray</span>
+            <span class="setting-title" data-i18n="compactDot">Color dots left of rows</span>
+            <span class="setting-desc" data-i18n="compactDotDesc">Show player-colour dots to the left of compact rows</span>
           </span>
-          <select class="settings-select" data-setting="compactDot" aria-label="Compact row color dots" data-i18n-attr="aria-label:compactDot">
-            <option value="none" data-i18n="dotNone">None</option>
-            <option value="inside" data-i18n="dotInside">Inside row</option>
-            <option value="left" data-i18n="dotLeft">Left of row</option>
-          </select>
+          <span class="switch">
+            <input type="checkbox" data-setting="compactDot" aria-label="Color dots left of rows" data-i18n-attr="aria-label:compactDot" />
+            <span class="switch-track"></span>
+          </span>
         </label>
 
         <label class="setting setting--select">

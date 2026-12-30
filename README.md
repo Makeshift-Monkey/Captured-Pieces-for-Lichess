@@ -53,15 +53,15 @@ I checked the official site and the main existing enhancement options before bui
   - **Row alignment** is independent of capture order: captured pieces align left by default (natural when new captures append on the right), and can be switched to right alignment in the popup or inline settings.
 - **Full mode**:
   - Header with title, score pill, **settings button** (unfolds an inline settings drawer), and collapse button; row labels; optional row score badge; legend.
-  - Expand from compact via the tray's outside chevron button, or turn **Compact tray** off in the popup.
-  - Collapse from the full header's chevron button, or turn **Compact tray** on in the popup.
+  - Expand from compact via the tray's outside chevron button; collapse from the full header's chevron button.
 - **Color schemes**:
   - **Match Lichess** (default): light/dark flat styling that follows the page's current Lichess theme. In dark mode the black-piece row uses Lichess's muted light grey and the white-piece row uses the game-info card background; in light mode both rows use restrained Lichess greys. The compact area has no enclosing outline — only a vertical divider between the rows and the unfold button, spaced evenly between them and coloured like the unfold button. The divider is vertically inset to run from where the top row's rounded corner becomes straight down to where the bottom row's straight edge begins rounding. Golden outline glows around the tray and rows are disabled; the material-lead badge and piece outlines keep their gold/red-orange meaning.
   - **Classic**: the original dark tray with gold/red-orange accents.
 - **More layout options**:
   - **Position**: show the tray on the right only, under right-side player names, under the left game-info player names, or in any combination of those places (including everywhere, or only one side to keep the move list compact). When the right-side tray is disabled and captures live only under names, only the settings gear remains instead of the unfold button.
   - **Score badge under names**: independent of the row score badges, choose **Hidden**, **Minimalist** or **Gold / red** for the nickname score badge.
-  - **Compact row colour dots**: none, inside the row's top-left corner, or Lichess-style just left of the row.
+  - **Compact row colour dots**: optional dots just left of the compact rows, or off.
+  - **Highlight color**: choose the hover highlight color for a captured piece — **Red** (default, the saturated last-capture red), **Purple**, **Blue** or **Green**. It drives the silhouette outline, captured-square overlay, capturing-piece glow and capturing-move tint.
   - **Dim matched captures**: when enabled, the half-row label itself becomes a draggable visibility slider for matched pieces. The slider is inverted: the minimum (left) is almost invisible and the maximum (right) is fully visible. Matched pieces dim even when there is no material lead; surplus pieces and the overall last capture stay fully visible. Dragging updates in place without rebuilding the pieces.
   - **Piece order**: chronological, or Chess.com-style grouping by type (pawns, bishops, knights, rooks, queens) with identical pieces tightly stacked.
   - **Schematic piece icons**: optional two-tone filled figurines matching the shapes Lichess uses in its move history, including a matching outlined pawn. Each icon has a filled body plus line art: white pieces are grey-bodied with black lines; black pieces are black-bodied with grey lines. Material-lead highlighting swaps the grey palette colour for gold/red without adding outlines.
@@ -81,11 +81,13 @@ I checked the official site and the main existing enhancement options before bui
 - Hovering any captured figure in the tray highlights:
   - the **square where it was captured** on the board;
   - the **piece that captured it** — on the board if it is still there, or the matching figure in the captured tray if it was itself captured later;
-  - the **capturing move** in the move list, scrolling the move list to it when it is out of view.
-- **Clicking** a captured figure toggles the concise annotation — **“Captured by [piece icon] at turn #N on [square]”** — for that move: first click shows it, second hides it, third shows it again. The annotation never appears from hovering alone and stays visible after the mouse leaves while toggled on.
+  - the **capturing move** in the move list, scrolling the move list to it when it is out of view;
+  - a **solid silhouette outline** around the hovered figure, with no blur. Matched figures get the outline around the figure itself; figures with a gold/red-orange surplus outline get an additional hover outline wrapping that outline instead of replacing it.
+- **Clicking** a captured figure toggles the concise annotation — **“Captured by [piece icon] at turn #N on [square]”** — for that move: first click shows it, second hides only the tooltip (the hover outline, captured square, capturer and move highlight stay while the pointer remains on the figure), third shows it again. The annotation never appears from hovering alone.
+- The annotation sits **above both capture rows** (or above the player block in nickname mode), with a small pointer aligned to the clicked figure, so it never covers either tray row. When the pointer leaves the figure showing the tooltip, the tooltip fades out briefly; clicking another figure during that fade replaces it immediately.
 - The old verbose browser-native `title` tooltips are gone.
-- Highlight colours use Lichess's primary blue in the Match Lichess scheme (and a matching clear blue in Classic), so they stay visible in both light and dark themes.
-- Unpinned highlights clear as soon as the pointer leaves the tray.
+- Hover highlights default to the **saturated red of the last-capture dot** (`#ff2f2f`, distinct from the orange-red opponent-lead accent) in both colour schemes and in both light and dark themes, and can be switched to purple, blue or green in the settings.
+- Hover highlights clear as soon as the pointer leaves the figure or tray.
 
 ### Chronological order and the last captured piece
 
@@ -93,7 +95,7 @@ I checked the official site and the main existing enhancement options before bui
 - Rows are **left-aligned by default** and can be right-aligned independently of capture order via **Align captured pieces left**.
 - All 15 capturable pieces fit on one line in Lichess's desktop side column in both modes, including the compact row's score badge and outer unfold button.
 - The **overall most recent capture** gets a small **red dot with a white ring**.
-- There are **no diagonal hatch lines and no red outline on pieces** any more.
+- There are **no diagonal hatch lines and no permanent outline on pieces** any more; the only outline is the transient hover silhouette described above.
 - Each side's own newest capture is simply the last piece at its expected edge; tooltips show the capture number and move ply.
 - If the newest capture is also an unmatched material piece, it gets the white-ringed red dot **and** the gold/red-orange outline and tint.
 
@@ -198,7 +200,7 @@ The extension is Manifest V3 and needs Chromium 111 or newer. Store listings are
 
 - **Microsoft Edge Add-ons:** free listing, pending certification. Link will be added here once approved.
 - **Google Chrome Web Store:** one-time registration required; Edge Add-ons listings cannot be installed in Chrome. Until the Chrome listing is live, use the GitHub release ZIP with “Load unpacked” below (or Edge, which can also install from the Chrome Web Store once that listing exists).
-- **GitHub Releases:** download `captured-pieces-for-lichess-v1.4.0.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
+- **GitHub Releases:** download `captured-pieces-for-lichess-v1.4.5.zip` from [Releases](https://github.com/Makeshift-Monkey/Captured-Pieces-for-Lichess/releases), extract it, then use “Load unpacked” in Edge/Chrome.
 
 ### Microsoft Edge (store)
 
@@ -206,7 +208,7 @@ Once the Edge Add-ons listing is live, open its page in Microsoft Edge and click
 
 ### Microsoft Edge (developer / unpacked)
 
-1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.4.0.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
+1. Use this project folder, extract `dist/captured-pieces-for-lichess-v1.4.5.zip` into a folder you can keep, or select the already-staged `dist/captured-pieces-for-lichess` folder after `npm run pack`.
 2. Open **`edge://extensions`** in Edge.
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the folder that contains `manifest.json` (for this workspace: `L:\projects\web\lichess`).
@@ -238,17 +240,17 @@ Once the Chrome Web Store listing is live, open its page in Chrome and click **A
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Enabled** (header switch) | On | Master switch. Off removes the tray and restores Lichess's normal material markers. |
-| **Hide Lichess material markers** | On | Hides the native abbreviated material display while the tray is active. Turn off to keep both; the tray gets its own row above the native markers. |
+| **Hide Lichess material markers** | On | Hides the native abbreviated material display while the tray is active. Turn off to keep both; the tray sits above the native markers and the top clock stays visible. |
 | **Elo mode** | None | Dropdown with **None** (off), **Recent** (recently most-played mode) and every Elo-able Lichess perf, each option showing the current rating for that mode. Any non-None mode appends that Lichess rating to the signed-in profile name in the top bar (for example `RagingMonkeyGS (695)` or `RagingMonkeyGS (?)` when unrated). |
-| **Compact tray** | On | Two slim rows with no header/labels/legend; unfold from the outside chevron for the full panel. Off shows the full panel directly. |
 | **Newest capture on the right** | On | Oldest → newest, left → right. Off: newest → oldest, left → right. |
 | **Align captured pieces left** | On | Left-aligns the captured strips inside their rows independently of capture order; off right-aligns them. |
 | **Auto-width panel** | On | Shrinks the tray to the widest captured line, aligned left of the column. Off stretches to the full column width. |
 | **Color scheme** | Match Lichess | **Match Lichess** follows the page's dark/light theme with flat Lichess greys and no golden row/panel outlines. **Classic** keeps the original colorful dark/gold look. |
+| **Highlight color** | Red | Hover highlight color for a captured piece: **Red**, **Purple**, **Blue** or **Green**. Applies to the hover silhouette outline, captured square, capturer glow and capturing move tint. |
 | **Highlight material lead** | On | Piece-shaped outline + tint on unmatched pieces, colored gold when you lead and red-orange when the opponent leads. Off leaves all captured pieces visible with the same counts and keeps the red last-capture dot. |
 | **Dim matched captures** | Off | When enabled, the half-row slider controls matched-piece visibility: minimum (left) is almost invisible, maximum (right) is fully visible. Works with or without a material lead; surplus pieces and the overall last capture are never dimmed. Dragging updates in place without rebuilding the tray. |
 | **Score badge under names** | Minimalist | Independent nickname-tray score badge: **Hidden**, **Minimalist** (subtle grey) or **Gold / red** (colored by who leads relative to you). Independent of the row score badges. |
-| **Compact row color dots** | None | Compact-mode player-colour dot: none, inside the row, or left of the row. |
+| **Color dots left of rows** | Off | Shows the compact-mode player-colour dots to the left of the two compact rows, or hides them. |
 | **Match my Lichess piece set** | On | Uses the same SVG pieces as the board through Lichess's `---white-*` / `---black-*` CSS variables. Off uses Unicode pieces. |
 | **Schematic piece icons** | Off | Two-tone figurines matching Lichess's move-history shapes (plus outline pawn): filled body + line art. White pieces are grey-bodied with black lines; black pieces are black-bodied with grey lines, and material-lead highlighting swaps the grey palette colour for gold/red without adding outlines. |
 | **Row score badges** | On | Full mode only: shows the colored `+N` badge on the leading row. The header pill and compact row badge are always shown. |
@@ -284,12 +286,13 @@ The extension deliberately avoids relying on Lichess's material display or priva
 3. **Surplus highlighting** compares the two sides' captured counts per role: if White captured two knights and Black captured one, one of White's captured knights is unmatched. This is the same per-role cancellation Lichess uses for “material difference”. Piece values: pawn 1, knight/bishop 3, rook 5, queen 9.
 4. **Perspective** comes from the board orientation class (`.cg-wrap.orientation-white` / `.orientation-black`). The bottom side is “us”; `Logic.advantageFor` turns that into `player` (gold), `enemy` (red-orange) or `even` (steel/neutral). An observer on the board wrapper recolors the tray immediately when the board is flipped.
 5. **The outline** is a real constant-radius dilation, not a drop shadow chain:
-   - The content script injects a hidden SVG `<defs>` block with one filter per accent color.
-   - Each filter unions `SourceAlpha` with 16 `feOffset` copies sampled around a circle of radius `1.4px`, so tiny details (queen crown spikes/blobs) stay fully stroked and every edge gets the same thickness.
+   - The content script injects a hidden SVG `<defs>` block with one filter per accent color plus a configurable `lcp-outline-hover` filter (red by default; its `feFlood` color follows the `--lcp-hover` setting).
+   - Each accent filter unions `SourceAlpha` with 16 `feOffset` copies sampled around a circle of radius `1.4px` (the hover outline uses `1.1px`), so tiny details (queen crown spikes/blobs) stay fully stroked and every edge gets the same thickness.
    - `feFlood` + `feComposite` color that dilated silhouette; `feMerge` places it behind `SourceGraphic`.
+   - On the hovered figure the hover filter is either applied to the piece itself (matched pieces) or chained after the gold/red-orange surplus filter, so it outlines the existing surplus outline instead of replacing it.
    - The tint overlay uses the piece SVG itself as a CSS mask (`mask-image: var(--lcp-icon)`) filled with a gold/red-orange gradient at 40% opacity, so the natural piece shading stays visible.
-   - In schematic mode the outline filter is never used: the theme's grey palette color is simply swapped for the accent.
-6. **The red dot** is a separate small span on the overall latest capture: a red circle with a white ring. There is no hatch or red outline.
+   - In schematic mode the surplus outline filter is never used: the theme's grey palette color is simply swapped for the accent; the hover outline still chains around the figure.
+6. **The red dot** is a separate small span on the overall latest capture: a red circle with a white ring. There is no hatch or permanent outline.
 7. **Displays and updates** use scoped CSS and a few targeted `MutationObserver`s on the board, move list, host element and board-orientation wrapper, plus a lightweight 1.2s safety reconciliation. No timers run per animation frame unless something actually changed.
 
 If the move list cannot be replayed (for example after a future Lichess redesign), the tray still shows the correct per-role piece totals and gold/red-orange unmatched outlines, but safely omits chronological/last-capture flags instead of guessing.
@@ -330,7 +333,7 @@ Requirements: Node.js 20+ (developed on Node 24) and npm on Windows.
 npm install          # only needed for tests/tooling (runtime has no dependencies)
 npm test             # 51 unit tests for capture math, SAN replay, rows, advantage perspective, Elo labels, schematic icons, settings
 npm run test:e2e     # real extension in Edge + deterministic fixture + real lichess.org smoke tests + high-DPI screenshots
-npm run pack         # builds dist/captured-pieces-for-lichess-v1.4.0.zip
+npm run pack         # builds dist/captured-pieces-for-lichess-v1.4.5.zip
 node scripts/render-icons.mjs   # regenerates icons/*.png from icons/icon.svg
 node scripts/make-assets.mjs    # regenerates store/*.png and docs/hero.png from screenshots/icons
 ```
@@ -349,8 +352,9 @@ node scripts/make-assets.mjs    # regenerates store/*.png and docs/hero.png from
   - no rounded-square tile (outer background/shadow) and the SVG outline filter + masked gradient tint are attached to the piece glyph;
   - the expand/collapse buttons sync with the popup, and every popup setting propagates live to the tab;
   - the Match Lichess color scheme follows dark/light theme classes, uses the matching row colors, removes golden panel/row outlines and keeps only the evenly-spaced right divider;
-  - hovering captured pieces highlights the captured square, capturing piece (board or captured tray) and capturing move and scrolls the move list to it, without showing the annotation; leaving clears the highlight;
-  - clicking a captured piece toggles only the pinned annotation (show → hide → show) without disabling hover highlighting;
+  - hovering captured pieces highlights the captured square, capturing piece (board or captured tray) and capturing move, scrolls the move list to it, and draws the solid hover silhouette outline (around the figure, or around an existing surplus outline), without showing the annotation; the highlight color setting updates the outline, square and tint; leaving clears the highlight;
+  - clicking a captured piece toggles only the annotation (show → hide → show) without disabling hover highlighting; the second click keeps the outline, square, capturer and move visible while the pointer stays on the figure;
+  - leaving the figure fades the annotation out briefly, and clicking another figure during the fade replaces it immediately, above both tray rows;
   - a 15-piece compact row fits on one line at the 341px column width (with its score badge and unfold button);
   - real-site checks on live TV, a 116-ply finished game with backward navigation, the daily puzzle and the empty analysis board, including real Lichess SVG piece icons and the tint overlay.
 - Screenshots are written to `tests/artifacts/` at 2× device scale (and panel close-ups are additionally zoomed for crisp docs/store images); real-site captures use the dark Lichess theme. Curated copies live in `docs/screenshots/`.
@@ -415,7 +419,7 @@ The project is intentionally split so new Lichess enhancements can be added with
 
 ## Troubleshooting
 
-- **I only see two rows and a small chevron:** that is compact mode. Click the chevron to unfold the full panel, or turn off **Compact tray** in the popup.
+- **I only see two rows and a small chevron:** that is compact mode. Click the chevron to unfold the full panel.
 - **No tray on a page:** confirm the master switch is on, the board is standard chess, and refresh the tab after loading/reloading the extension.
 - **The badge or outlines are red-orange:** the opponent currently has the material lead from the bottom-of-board perspective. Flip the board to change which side is “you”.
 - **I expected gold outlines but got steel-blue:** material is level, but unmatched pieces still exist (for example rook versus bishop + two pawns); steel is the neutral “no advantage yet” accent.

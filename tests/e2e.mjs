@@ -39,11 +39,11 @@ const ACCENTS = { player: '#ffc247', enemy: '#ff6b3d', even: '#b7cde4' };
 const DEFAULT_CONTROLS = {
   enabled: true,
   hideNative: true,
-  compactMode: true,
   newestOnRight: true,
   alignLeft: true,
   autoWidth: true,
   colorScheme: 'lichess',
+  hoverColor: 'red',
   highlightSurplus: true,
   dimMatched: false,
   dimStrength: '60',
@@ -53,7 +53,7 @@ const DEFAULT_CONTROLS = {
   useLichessPieces: true,
   schematicPieces: false,
   topMatchesBoard: true,
-  compactDot: 'none',
+  compactDot: false,
   capturePosition: 'right',
   pieceOrder: 'chronological',
   eloMode: 'none'
@@ -1390,9 +1390,9 @@ async function main() {
     );
     assert.equal(noNativeTitle, true, 'captured pieces do not use native verbose title tooltips');
 
-    // Hovering a captured piece shows the concise annotation, highlights its
-    // capture square, the capturing piece (in the tray if it was captured
-    // later, or on the board if alive), and the capturing move in the list.
+    // Hovering a captured piece highlights its capture square, the capturing
+    // piece (in the tray if it was captured later, or on the board if alive),
+    // the capturing move in the list, and a solid red silhouette outline.
     await page.locator('.lcp-row--white .lcp-piece[data-ply="3"]').hover();
     await sleep(80);
     const hoverTrayCapturer = await page.evaluate(() => {
@@ -1401,8 +1401,15 @@ async function main() {
       const move = document.querySelector('.lcp-hover-move');
       const tip = document.querySelector('.lcp-capture-tip');
       const tipIcon = tip ? tip.querySelector('.lcp-capture-tip__piece') : null;
+      const hoveredGlyph = panel.querySelector('.lcp-piece--hovered .lcp-piece__glyph');
+      const hoveredPiece = panel.querySelector('.lcp-piece--hovered');
       return {
         hovered: !!panel.querySelector('.lcp-piece--hovered[data-ply="3"]'),
+        surplus: !!(hoveredPiece && hoveredPiece.classList.contains('lcp-piece--surplus')),
+        outlineFilter: hoveredGlyph ? getComputedStyle(hoveredGlyph).filter : '',
+        outlineColor: getComputedStyle(document.documentElement).getPropertyValue('--lcp-hover').trim(),
+        hoverOutlineFlood:
+          document.querySelector('#lcp-outline-hover feFlood')?.getAttribute('flood-color') || '',
         squareHidden: !square || square.hidden,
         squareLeft: square ? square.style.left : null,
         squareTop: square ? square.style.top : null,
@@ -1415,6 +1422,19 @@ async function main() {
       };
     });
     assert.equal(hoverTrayCapturer.hovered, true, 'hovered captured piece is marked');
+    assert.equal(hoverTrayCapturer.surplus, false, 'hovered pawn is a matched piece without surplus outline');
+    assert.match(
+      hoverTrayCapturer.outlineFilter || '',
+      /lcp-outline-hover/,
+      'hovered piece gets the solid silhouette outline without waiting for a click'
+    );
+    assert.doesNotMatch(
+      hoverTrayCapturer.outlineFilter || '',
+      /lcp-outline-(?:player|enemy|even)/,
+      'matched piece is outlined around the figure itself, not a surplus outline'
+    );
+    assert.equal(hoverTrayCapturer.outlineColor.toUpperCase(), '#FF2F2F', 'hover highlight uses the saturated red dot colour');
+    assert.equal(hoverTrayCapturer.hoverOutlineFlood.toLowerCase(), '#ff2f2f', 'hover outline SVG filter is saturated red');
     assert.equal(hoverTrayCapturer.squareHidden, false, 'captured square overlay is visible');
     assert.equal(hoverTrayCapturer.squareLeft, '37.5%', 'd5 square overlay left position');
     assert.equal(hoverTrayCapturer.squareTop, '37.5%', 'd5 square overlay top position');
@@ -1440,12 +1460,16 @@ async function main() {
       const move = document.querySelector('.lcp-hover-move');
       const tip = document.querySelector('.lcp-capture-tip');
       const tipIcon = tip ? tip.querySelector('.lcp-capture-tip__piece') : null;
+      const hoveredPiece = panel.querySelector('.lcp-piece--hovered');
+      const hoveredGlyph = hoveredPiece ? hoveredPiece.querySelector('.lcp-piece__glyph') : null;
       const moves = document.querySelector('r7lv');
       const movesRect = moves.getBoundingClientRect();
       const moveRect = move ? move.getBoundingClientRect() : null;
       return {
         squareLeft: square ? square.style.left : null,
         squareTop: square ? square.style.top : null,
+        surplus: !!(hoveredPiece && hoveredPiece.classList.contains('lcp-piece--surplus')),
+        outlineFilter: hoveredGlyph ? getComputedStyle(hoveredGlyph).filter : '',
         capturerInTray: !!panel.querySelector('.lcp-hover-capturer-tray'),
         capturerOnBoard: document.querySelector('cg-board piece.lcp-hover-capturer-board')?.className || null,
         moveText: move ? move.textContent.trim() : null,
@@ -1465,6 +1489,12 @@ async function main() {
     });
     assert.equal(hoverBoardCapturer.squareLeft, '0%', 'a2 square overlay left position');
     assert.equal(hoverBoardCapturer.squareTop, '75%', 'a2 square overlay top position');
+    assert.equal(hoverBoardCapturer.surplus, true, 'hovered surplus queen carries its gold outline');
+    assert.match(
+      hoverBoardCapturer.outlineFilter || '',
+      /lcp-outline-player[^,]*lcp-outline-hover/,
+      'red hover outline wraps the existing gold surplus outline instead of replacing it'
+    );
     assert.equal(hoverBoardCapturer.capturerInTray, false, 'no tray capturer when capturer is still on the board');
     assert.match(
       hoverBoardCapturer.capturerOnBoard || '',
@@ -1496,8 +1526,9 @@ async function main() {
       'hover highlights clear when leaving the tray'
     );
 
-    // Click toggles the annotation: 1st click shows it, 2nd hides only the
-    // annotation (highlighting still follows the pointer), 3rd shows it again.
+    // Click toggles the annotation while hover details stay independent:
+    // 1st click shows it, 2nd hides only the tooltip (the hovered figure keeps
+    // its outline, captured square, capturer and move), 3rd shows it again.
     const pinnedPiece = page.locator('.lcp-row--black .lcp-piece[data-ply="4"]');
     await pinnedPiece.click();
     await sleep(80);
@@ -1505,11 +1536,20 @@ async function main() {
       const tip = document.querySelector('.lcp-capture-tip');
       const icon = tip ? tip.querySelector('.lcp-capture-tip__piece') : null;
       const move = document.querySelector('.lcp-hover-move');
+      const hovered = document.querySelector('.lcp-piece--hovered');
+      const hoveredGlyph = hovered ? hovered.querySelector('.lcp-piece__glyph') : null;
+      const card = document.querySelector('.lcp-compact-card') || document.querySelector('.lcp-panel');
+      const tipRect = tip ? tip.getBoundingClientRect() : null;
+      const cardRect = card ? card.getBoundingClientRect() : null;
       return {
         tipHidden: !tip || tip.hidden,
         tipText: tip ? tip.textContent.trim() : null,
         iconClass: icon ? icon.className : null,
-        moveText: move ? move.textContent.trim() : null
+        moveText: move ? move.textContent.trim() : null,
+        hoveredPly: hovered ? hovered.dataset.ply : null,
+        outlineFilter: hoveredGlyph ? getComputedStyle(hoveredGlyph).filter : '',
+        tipPlacement: tip ? tip.dataset.placement : null,
+        tipAboveTray: !!(tipRect && cardRect && tipRect.bottom <= cardRect.top + 0.5)
       };
     });
     assert.equal(clickShow.tipHidden, false, 'first click shows the annotation');
@@ -1521,54 +1561,33 @@ async function main() {
     assert.match(clickShow.iconClass || '', /lcp-piece--black/, 'click annotation icon is the black capturing piece');
     assert.match(clickShow.iconClass || '', /lcp-piece--queen/, 'click annotation icon is the black queen');
     assert.equal(clickShow.moveText, 'Qxd5', 'first click highlights the capturing move');
-
-    await page.mouse.move(0, 0);
-    await sleep(80);
-    const clickPinnedAfterLeave = await page.evaluate(() => {
-      const tip = document.querySelector('.lcp-capture-tip');
-      const move = document.querySelector('.lcp-hover-move');
-      return {
-        tipHidden: !tip || tip.hidden,
-        moveText: move ? move.textContent.trim() : null,
-        hovered: !!document.querySelector('.lcp-piece--hovered[data-ply="4"]'),
-        squareHidden: !document.querySelector('.lcp-hover-square') || document.querySelector('.lcp-hover-square').hidden
-      };
-    });
-    assert.equal(clickPinnedAfterLeave.tipHidden, false, 'clicked annotation stays visible after mouse leaves');
-    assert.equal(clickPinnedAfterLeave.moveText, 'Qxd5', 'clicked move highlight persists after mouse leaves');
-    assert.equal(clickPinnedAfterLeave.hovered, true, 'clicked piece stays highlighted');
-    assert.equal(clickPinnedAfterLeave.squareHidden, false, 'clicked square highlight persists');
+    assert.equal(clickShow.hoveredPly, '4', 'clicked figure is outlined while the pointer is on it');
+    assert.match(clickShow.outlineFilter || '', /lcp-outline-hover/, 'clicked figure keeps the solid red silhouette outline');
+    assert.equal(clickShow.tipPlacement, 'top', 'annotation prefers the space above the tray');
+    assert.equal(clickShow.tipAboveTray, true, 'annotation sits above both tray rows without covering them');
 
     await pinnedPiece.click();
     await sleep(80);
     const clickHide = await page.evaluate(() => {
       const tip = document.querySelector('.lcp-capture-tip');
+      const hovered = document.querySelector('.lcp-piece--hovered');
+      const hoveredGlyph = hovered ? hovered.querySelector('.lcp-piece__glyph') : null;
+      const move = document.querySelector('.lcp-hover-move');
       return {
         tipHidden: !tip || tip.hidden,
-        hovered: !!document.querySelector('.lcp-piece--hovered'),
-        move: !!document.querySelector('.lcp-hover-move'),
-        squareHidden: !document.querySelector('.lcp-hover-square') || document.querySelector('.lcp-hover-square').hidden
+        hoveredPly: hovered ? hovered.dataset.ply : null,
+        outlineFilter: hoveredGlyph ? getComputedStyle(hoveredGlyph).filter : '',
+        moveText: move ? move.textContent.trim() : null,
+        squareHidden: !document.querySelector('.lcp-hover-square') || document.querySelector('.lcp-hover-square').hidden,
+        capturerTray: !!document.querySelector('.lcp-piece[data-ply="7"].lcp-hover-capturer-tray')
       };
     });
-    assert.deepEqual(
-      clickHide,
-      { tipHidden: true, hovered: true, move: true, squareHidden: false },
-      'second click hides the annotation while pointer highlighting continues'
-    );
-
-    await page.mouse.move(0, 0);
-    await sleep(80);
-    const clickHiddenAfterLeave = await page.evaluate(() => ({
-      tipHidden: !document.querySelector('.lcp-capture-tip') || document.querySelector('.lcp-capture-tip').hidden,
-      hovered: !!document.querySelector('.lcp-piece--hovered'),
-      move: !!document.querySelector('.lcp-hover-move'),
-      squareHidden: !document.querySelector('.lcp-hover-square') || document.querySelector('.lcp-hover-square').hidden
-    }));
-    assert.deepEqual(
-      clickHiddenAfterLeave,
-      { tipHidden: true, hovered: false, move: false, squareHidden: true },
-      'with the annotation off, highlights clear normally on leave'
-    );
+    assert.equal(clickHide.tipHidden, true, 'second click hides only the annotation');
+    assert.equal(clickHide.hoveredPly, '4', 'pointer figure stays marked after hiding the annotation');
+    assert.match(clickHide.outlineFilter || '', /lcp-outline-hover/, 'solid red outline remains after hiding the annotation');
+    assert.equal(clickHide.moveText, 'Qxd5', 'capturing move highlight remains after hiding the annotation');
+    assert.equal(clickHide.squareHidden, false, 'captured square highlight remains after hiding the annotation');
+    assert.equal(clickHide.capturerTray, true, 'capturing figure highlight remains after hiding the annotation');
 
     await pinnedPiece.click();
     await sleep(80);
@@ -1583,8 +1602,96 @@ async function main() {
     assert.equal(clickShowAgain.tipHidden, false, 'third click shows the annotation again');
     assert.equal(clickShowAgain.moveText, 'Qxd5', 'third click highlights the move again');
 
-    await pinnedPiece.click();
+    // Leaving the figure fades the tooltip out and clears hover details.
     await page.mouse.move(0, 0);
+    const fadeStart = await page.evaluate(() => {
+      const tip = document.querySelector('.lcp-capture-tip');
+      return {
+        tipHidden: !tip || tip.hidden,
+        leaving: !!(tip && tip.classList.contains('lcp-capture-tip--leaving')),
+        hovered: !!document.querySelector('.lcp-piece--hovered'),
+        capturerTray: !!document.querySelector('.lcp-hover-capturer-tray'),
+        move: !!document.querySelector('.lcp-hover-move'),
+        squareHidden: !document.querySelector('.lcp-hover-square') || document.querySelector('.lcp-hover-square').hidden
+      };
+    });
+    assert.equal(fadeStart.tipHidden, false, 'tooltip stays mounted during its short fade-out');
+    assert.equal(fadeStart.leaving, true, 'leaving the figure starts the tooltip fade-out');
+    assert.equal(fadeStart.hovered, false, 'hover outline clears when leaving the figure');
+    assert.equal(fadeStart.capturerTray, false, 'capturer highlight clears when leaving the figure');
+    assert.equal(fadeStart.move, false, 'move highlight clears when leaving the figure');
+    assert.equal(fadeStart.squareHidden, true, 'captured square clears when leaving the figure');
+    await sleep(240);
+    const fadeDone = await page.evaluate(() => {
+      const tip = document.querySelector('.lcp-capture-tip');
+      return {
+        tipHidden: !tip || tip.hidden,
+        leaving: !!(tip && tip.classList.contains('lcp-capture-tip--leaving'))
+      };
+    });
+    assert.deepEqual(fadeDone, { tipHidden: true, leaving: false }, 'tooltip is fully hidden after the fade-out');
+
+    // Moving to another figure starts a fade-out; clicking the new figure
+    // during that fade replaces the old tooltip immediately.
+    const bottomRowPiece = page.locator('.lcp-row--white .lcp-piece[data-ply="7"]');
+    await pinnedPiece.click();
+    await sleep(60);
+    await bottomRowPiece.hover();
+    const fadeDuringMove = await page.evaluate(() => {
+      const tip = document.querySelector('.lcp-capture-tip');
+      const hovered = document.querySelector('.lcp-piece--hovered');
+      return {
+        tipHidden: !tip || tip.hidden,
+        leaving: !!(tip && tip.classList.contains('lcp-capture-tip--leaving')),
+        hoveredPly: hovered ? hovered.dataset.ply : null
+      };
+    });
+    assert.equal(fadeDuringMove.tipHidden, false, 'old tooltip is still fading while pointer is on another figure');
+    assert.equal(fadeDuringMove.leaving, true, 'moving to another figure fades the old tooltip');
+    assert.equal(fadeDuringMove.hoveredPly, '7', 'new figure is outlined as soon as the pointer reaches it');
+    await bottomRowPiece.click();
+    await sleep(30);
+    const swapped = await page.evaluate(() => {
+      const tip = document.querySelector('.lcp-capture-tip');
+      const panel = document.querySelector('.lcp-panel');
+      const card = document.querySelector('.lcp-compact-card') || panel;
+      const tipRect = tip ? tip.getBoundingClientRect() : null;
+      const cardRect = card ? card.getBoundingClientRect() : null;
+      const rows = [...panel.querySelectorAll('.lcp-row')].map((row) => row.getBoundingClientRect());
+      const hovered = document.querySelector('.lcp-piece--hovered');
+      return {
+        hidden: !tip || tip.hidden,
+        leaving: !!(tip && tip.classList.contains('lcp-capture-tip--leaving')),
+        opacity: tip ? Number(getComputedStyle(tip).opacity) : 0,
+        text: tip ? tip.textContent.trim() : null,
+        hoveredPly: hovered ? hovered.dataset.ply : null,
+        placement: tip ? tip.dataset.placement : null,
+        tipAboveTray: !!(tipRect && cardRect && tipRect.bottom <= cardRect.top + 0.5),
+        overlapsRows: !!(
+          tipRect &&
+          rows.some(
+            (rect) =>
+              tipRect.left < rect.right &&
+              tipRect.right > rect.left &&
+              tipRect.top < rect.bottom &&
+              tipRect.bottom > rect.top
+          )
+        ),
+        anchorX: tip ? tip.style.getPropertyValue('--lcp-tip-anchor-x') : ''
+      };
+    });
+    assert.equal(swapped.hidden, false, 'clicking another figure during the fade shows the new annotation');
+    assert.equal(swapped.leaving, false, 'new tooltip replaces the fading one immediately');
+    assert.equal(swapped.opacity, 1, 'replacement tooltip is immediately fully visible');
+    assert.match(swapped.text || '', /at turn #4 on a2$/, 'replacement tooltip shows the new capture details');
+    assert.equal(swapped.hoveredPly, '7', 'replacement figure stays outlined');
+    assert.equal(swapped.placement, 'top', 'bottom-row annotation still prefers the space above the tray');
+    assert.equal(swapped.tipAboveTray, true, 'bottom-row annotation sits above both rows');
+    assert.equal(swapped.overlapsRows, false, 'bottom-row annotation never overlaps either tray row');
+    assert.match(swapped.anchorX || '', /^\d+px$/, 'annotation caret is aligned to the clicked figure');
+    await bottomRowPiece.click();
+    await page.mouse.move(0, 0);
+    await sleep(40);
     await page.evaluate(() => {
       const moves = document.querySelector('r7lv');
       moves.style.height = '';
@@ -1951,14 +2058,13 @@ async function main() {
       const start = Date.now();
       while (Date.now() - start < 4000) {
         const info = await popup.evaluate(() => ({
-          compact: document.querySelector('input[data-setting="compactMode"]').checked,
           visiblePanels: [...document.querySelectorAll('[data-preview-panel]')]
             .filter((panel) => !panel.hidden)
             .map((panel) => panel.dataset.previewPanel),
           hint: document.getElementById('previewHint').textContent,
           scrollHeight: document.body.scrollHeight
         }));
-        if (info.compact === false && info.visiblePanels.join() === 'full') return info;
+        if (info.visiblePanels.join() === 'full') return info;
         await sleep(60);
       }
       throw new Error('Popup did not reflect the expand click');
@@ -1972,12 +2078,16 @@ async function main() {
     state = await waitForPanel(page, expectedState(SCENARIO_MOVES.main), { timeout: 6000 });
     assertCompactLayout(state, 'collapsed main');
     const startCollapsePopup = Date.now();
+    let popupCollapsedMode = null;
     while (Date.now() - startCollapsePopup < 4000) {
-      const compact = await popup.locator('input[data-setting="compactMode"]').isChecked();
-      if (compact) break;
+      popupCollapsedMode = await popup.evaluate(() => {
+        const panel = [...document.querySelectorAll('[data-preview-panel]')].find((el) => !el.hidden);
+        return panel ? panel.dataset.previewPanel : null;
+      });
+      if (popupCollapsedMode === 'compact') break;
       await sleep(60);
     }
-    assert.equal(await popup.locator('input[data-setting="compactMode"]').isChecked(), true, 'Popup reflects collapse');
+    assert.equal(popupCollapsedMode, 'compact', 'Popup reflects collapse');
 
     // En passant scenario.
     await page.evaluate(() => window.__fixture.load('ep'));
@@ -2147,6 +2257,73 @@ async function main() {
     );
     assertLatestMarkers(state, 'newest-left compact restored alignment');
 
+    // Compact row dots are a simple on/off toggle: only left-of-row mode exists.
+    await setToggle('compactDot', true);
+    await waitForClass(page, '.lcp-panel', 'lcp-dot-left', true, 4000);
+    const dotToggle = await page.evaluate(() => {
+      const panel = document.querySelector('.lcp-panel');
+      const dots = [...panel.querySelectorAll('.lcp-row-dot')];
+      const card = panel.querySelector('.lcp-compact-card');
+      return {
+        dots: dots.map((dot) => getComputedStyle(dot).display),
+        hasInside: panel.classList.contains('lcp-dot-inside'),
+        paddingLeft: card ? getComputedStyle(card).paddingLeft : null
+      };
+    });
+    assert.deepEqual(dotToggle.dots, ['block', 'block'], 'compact dot toggle shows both row dots');
+    assert.equal(dotToggle.hasInside, false, 'no legacy inside-row dot mode');
+    assert.equal(dotToggle.paddingLeft, '17px', 'left dots indent the compact card by the same amount');
+    const popupDotPreview = await popup.evaluate(() => {
+      const panel = document.querySelector('[data-preview-panel="compact"]');
+      return {
+        left: panel.classList.contains('lcp-dot-left'),
+        dots: [...panel.querySelectorAll('.lcp-row-dot')].map((dot) => getComputedStyle(dot).display)
+      };
+    });
+    assert.equal(popupDotPreview.left, true, 'popup preview mirrors the compact dot toggle');
+    assert.deepEqual(popupDotPreview.dots, ['block', 'block']);
+    await setToggle('compactDot', false);
+    await waitForClass(page, '.lcp-panel', 'lcp-dot-left', false, 4000);
+    const dotsOff = await page.evaluate(() =>
+      [...document.querySelectorAll('.lcp-panel .lcp-row-dot')].map((dot) => getComputedStyle(dot).display)
+    );
+    assert.deepEqual(dotsOff, ['none', 'none'], 'compact dots are hidden when the toggle is off');
+
+    // Hover highlight colour setting drives the CSS variable and SVG filter.
+    await setToggle('hoverColor', 'purple');
+    await waitForClass(page, 'html', 'lcp-hover-purple', true, 4000);
+    await page.locator('.lcp-row--white .lcp-piece[data-ply="3"]').hover();
+    await sleep(100);
+    const purpleHover = await page.evaluate(() => {
+      const hoveredGlyph = document.querySelector('.lcp-piece--hovered .lcp-piece__glyph');
+      const flood = document.querySelector('#lcp-outline-hover feFlood');
+      const square = document.querySelector('.lcp-hover-square');
+      const rootStyle = getComputedStyle(document.documentElement);
+      return {
+        color: rootStyle.getPropertyValue('--lcp-hover').trim(),
+        floodColor: flood ? getComputedStyle(flood).floodColor : null,
+        filter: hoveredGlyph ? getComputedStyle(hoveredGlyph).filter : '',
+        squareShadow: square ? getComputedStyle(square).boxShadow : ''
+      };
+    });
+    assert.equal(purpleHover.color.toUpperCase(), '#B56CFF', 'purple hover CSS variable is applied');
+    assert.match(purpleHover.filter || '', /lcp-outline-hover/, 'hovered piece uses the hover outline filter');
+    assert.equal(purpleHover.floodColor, 'rgb(181, 108, 255)', 'hover outline SVG flood colour follows the setting');
+    assert.match(purpleHover.squareShadow || '', /181, 108, 255/, 'captured-square highlight follows the setting');
+    const popupHoverPreview = await popup.evaluate(() => {
+      const panel = document.querySelector('[data-preview-panel="compact"]');
+      const piece = panel.querySelector('.lcp-piece');
+      return {
+        rootClass: document.documentElement.classList.contains('lcp-hover-purple'),
+        color: piece ? getComputedStyle(piece).getPropertyValue('--lcp-hover').trim() : ''
+      };
+    });
+    assert.equal(popupHoverPreview.rootClass, true, 'popup preview mirrors the hover colour');
+    await page.mouse.move(0, 0);
+    await sleep(80);
+    await setToggle('hoverColor', 'red');
+    await waitForClass(page, 'html', 'lcp-hover-purple', false, 4000);
+
     // Active compact popup preview mirrors the toggles.
     const previewLeft = await popup.evaluate(() => {
       const panel = [...document.querySelectorAll('[data-preview-panel]')].find((el) => !el.hidden);
@@ -2161,8 +2338,8 @@ async function main() {
     assert.ok(!previewLeft.className.includes('lcp-has-surplus'));
     assert.equal(previewLeft.advantage, 'player');
 
-    // Turn compact mode off from the popup -> full panel + full preview.
-    await setToggle('compactMode', false);
+    // Turn compact mode off from the tray's expand button -> full panel + full preview.
+    await page.locator('.lcp-expand-btn').click();
     state = await waitForPanel(
       page,
       expectedState(SCENARIO_MOVES.main, { compact: false, newestOnRight: false, highlightSurplus: false }),
@@ -2179,7 +2356,6 @@ async function main() {
       { text: '', hidden: true }
     ]);
     assertLatestMarkers(state, 'full newest-left no-highlight', { fullMode: true });
-    assert.equal(await popupChecked('compactMode'), false);
     const previewFull = await popup.evaluate(() => {
       const panel = [...document.querySelectorAll('[data-preview-panel]')].find((el) => !el.hidden);
       const legend = panel.querySelector('.lcp-legend');
@@ -2777,11 +2953,16 @@ async function main() {
     await site.screenshot({ path: path.join(ARTIFACTS, 'game-full.png') });
     await capturePanel(site, path.join(ARTIFACTS, 'game-panel-full.png'), 1);
     const startGamePopup = Date.now();
+    let gamePopupMode = null;
     while (Date.now() - startGamePopup < 4000) {
-      if ((await popupChecked('compactMode')) === false) break;
+      gamePopupMode = await popup.evaluate(() => {
+        const panel = [...document.querySelectorAll('[data-preview-panel]')].find((el) => !el.hidden);
+        return panel ? panel.dataset.previewPanel : null;
+      });
+      if (gamePopupMode === 'full') break;
       await sleep(60);
     }
-    assert.equal(await popupChecked('compactMode'), false, 'popup syncs with the in-page expand button');
+    assert.equal(gamePopupMode, 'full', 'popup syncs with the in-page expand button');
 
     // Step back three plies; the last capture (ply 116) must disappear and
     // the latest markers must move to the previous captures.

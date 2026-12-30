@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Captured Pieces for Lichess",
   "short_name": "Captured Pieces",
-  "version": "1.4.0",
+  "version": "1.4.5",
   "description": "See every captured piece in order on lichess.org - compact tray, last-capture dot, gold/red material lead outlines.",
   "minimum_chrome_version": "111",
   "icons": {

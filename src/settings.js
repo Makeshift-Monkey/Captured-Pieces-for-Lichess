@@ -14,7 +14,7 @@
 
   const STORAGE_KEY = 'lcpSettingsV1';
   const COLOR_SCHEMES = Object.freeze(['classic', 'lichess']);
-  const COMPACT_DOTS = Object.freeze(['none', 'inside', 'left']);
+  const HOVER_COLORS = Object.freeze(['red', 'purple', 'blue', 'green']);
   const CAPTURE_POSITIONS = Object.freeze([
     'right',
     'names',
@@ -62,7 +62,8 @@
     useLichessPieces: true,
     schematicPieces: false,
     topMatchesBoard: true,
-    compactDot: 'none',
+    compactDot: false,
+    hoverColor: 'red',
     capturePosition: 'right',
     pieceOrder: 'chronological',
     eloMode: 'none'
@@ -83,7 +84,14 @@
       if (key === 'colorScheme') {
         result[key] = COLOR_SCHEMES.includes(source[key]) ? source[key] : DEFAULTS[key];
       } else if (key === 'compactDot') {
-        result[key] = COMPACT_DOTS.includes(source[key]) ? source[key] : DEFAULTS[key];
+        // Boolean toggle: dots are shown to the left of compact rows or not.
+        // Legacy string values ('left' / 'inside') migrate to the enabled state.
+        result[key] =
+          typeof source[key] === 'boolean'
+            ? source[key]
+            : source[key] === 'left' || source[key] === 'inside';
+      } else if (key === 'hoverColor') {
+        result[key] = HOVER_COLORS.includes(source[key]) ? source[key] : DEFAULTS[key];
       } else if (key === 'capturePosition') {
         result[key] = CAPTURE_POSITIONS.includes(source[key]) ? source[key] : DEFAULTS[key];
       } else if (key === 'pieceOrder') {
@@ -184,7 +192,7 @@
   return Object.freeze({
     STORAGE_KEY: STORAGE_KEY,
     COLOR_SCHEMES: COLOR_SCHEMES,
-    COMPACT_DOTS: COMPACT_DOTS,
+    HOVER_COLORS: HOVER_COLORS,
     CAPTURE_POSITIONS: CAPTURE_POSITIONS,
     PIECE_ORDERS: PIECE_ORDERS,
     NICK_SCORE_STYLES: NICK_SCORE_STYLES,

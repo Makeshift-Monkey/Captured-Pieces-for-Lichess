@@ -32,15 +32,23 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
     useLichessPieces: true,
     schematicPieces: false,
     topMatchesBoard: true,
-    compactDot: 'none',
+    compactDot: false,
+    hoverColor: 'red',
     capturePosition: 'right',
     pieceOrder: 'chronological',
     eloMode: 'none'
   });
   assert.equal(Settings.normalize({ colorScheme: 'classic' }).colorScheme, 'classic');
   assert.equal(Settings.normalize({ colorScheme: 'neon' }).colorScheme, 'lichess');
-  assert.equal(Settings.normalize({ compactDot: 'left' }).compactDot, 'left');
-  assert.equal(Settings.normalize({ compactDot: 'bogus' }).compactDot, 'none');
+  assert.equal(Settings.normalize({ compactDot: true }).compactDot, true);
+  assert.equal(Settings.normalize({ compactDot: 'left' }).compactDot, true);
+  assert.equal(Settings.normalize({ compactDot: 'inside' }).compactDot, true);
+  assert.equal(Settings.normalize({ compactDot: 'none' }).compactDot, false);
+  assert.equal(Settings.normalize({ compactDot: 'bogus' }).compactDot, false);
+  assert.equal(Settings.normalize({ hoverColor: 'purple' }).hoverColor, 'purple');
+  assert.equal(Settings.normalize({ hoverColor: 'blue' }).hoverColor, 'blue');
+  assert.equal(Settings.normalize({ hoverColor: 'green' }).hoverColor, 'green');
+  assert.equal(Settings.normalize({ hoverColor: 'neon' }).hoverColor, 'red');
   assert.equal(Settings.normalize({ capturePosition: 'both' }).capturePosition, 'both');
   assert.equal(Settings.normalize({ capturePosition: 'left' }).capturePosition, 'left');
   assert.equal(Settings.normalize({ capturePosition: 'rightLeft' }).capturePosition, 'rightLeft');

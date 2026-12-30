@@ -42,7 +42,7 @@
     { key: 'showLegend', labelKey: 'sShowLegend' },
     { key: 'useLichessPieces', labelKey: 'sUseLichessPieces' },
     { key: 'schematicPieces', labelKey: 'sSchematicIcons' },
-    { key: 'compactMode', labelKey: 'sCompactMode' }
+    { key: 'compactDot', labelKey: 'sCompactDot' }
   ]);
   const INLINE_SELECTS = Object.freeze([
     {
@@ -67,15 +67,6 @@
       ]
     },
     {
-      key: 'compactDot',
-      labelKey: 'sCompactDot',
-      options: [
-        ['none', 'dotNone'],
-        ['inside', 'dotInside'],
-        ['left', 'dotLeft']
-      ]
-    },
-    {
       key: 'eloMode',
       labelKey: 'sEloMode',
       dynamic: 'elo',
@@ -90,6 +81,16 @@
       ]
     },
     {
+      key: 'hoverColor',
+      labelKey: 'sHoverColor',
+      options: [
+        ['red', 'hoverRed'],
+        ['purple', 'hoverPurple'],
+        ['blue', 'hoverBlue'],
+        ['green', 'hoverGreen']
+      ]
+    },
+    {
       key: 'nickScoreStyle',
       labelKey: 'sNickScore',
       options: [
@@ -100,8 +101,10 @@
     }
   ]);
   function ensureOutlineFilters() {
-    if (document.getElementById('lcp-outline-player')) return;
+    const existing = document.getElementById('lcp-outline-player');
+    if (existing && document.getElementById('lcp-outline-hover')) return;
     if (!Schematic || typeof Schematic.outlineFilters !== 'function') return;
+    if (existing) existing.remove();
     const holder = document.createElement('div');
     holder.innerHTML = Schematic.outlineFilters();
     const svg = holder.firstElementChild;
@@ -121,7 +124,9 @@
   let pieceVarsAvailable = false;
   let started = false;
   let captureTipEl = null;
+  let captureTipFadeTimer = 0;
   let lastStoredLang = null;
+  const CAPTURE_TIP_FADE_MS = 150;
   const ELO_PROFILE_TTL = 10 * 60 * 1000;
   const ELO_FAILURE_TTL = 20 * 1000;
   let eloProfileCache = new Map();
@@ -813,8 +818,41 @@
     binding.hoverState = null;
   }
 
+  function cancelCaptureTipFade() {
+    if (!captureTipFadeTimer) return;
+    clearTimeout(captureTipFadeTimer);
+    captureTipFadeTimer = 0;
+  }
+
   function hideCaptureTip() {
-    if (captureTipEl) captureTipEl.hidden = true;
+    cancelCaptureTipFade();
+    if (captureTipEl) {
+      captureTipEl.hidden = true;
+      captureTipEl.classList.remove('lcp-capture-tip--leaving');
+      captureTipEl.style.removeProperty('transition');
+    }
+    if (binding) binding.annotatedPly = null;
+  }
+
+  function fadeCaptureTip() {
+    if (!binding || binding.annotatedPly == null) return;
+    if (!captureTipEl || captureTipEl.hidden) {
+      hideCaptureTip();
+      return;
+    }
+    if (captureTipEl.classList.contains('lcp-capture-tip--leaving')) return;
+    cancelCaptureTipFade();
+    captureTipEl.classList.add('lcp-capture-tip--leaving');
+    captureTipFadeTimer = setTimeout(() => {
+      captureTipFadeTimer = 0;
+      hideCaptureTip();
+    }, CAPTURE_TIP_FADE_MS);
+  }
+
+  function holdCaptureTip() {
+    if (!captureTipEl) return;
+    cancelCaptureTipFade();
+    captureTipEl.classList.remove('lcp-capture-tip--leaving');
   }
 
   function ensureCaptureTip() {
@@ -826,25 +864,62 @@
     return captureTipEl;
   }
 
-  function positionCaptureTip(tip, anchorEl) {
+  /**
+   * The annotation floats above the whole capture block (both rows in the
+   * right-hand tray, or the complete player block for nickname trays) instead
+   * of the individual figure, so it never covers the other row.
+   */
+  function captureTipSurface(pieceEl) {
+    if (!pieceEl || !pieceEl.closest) return pieceEl;
+    const panel = pieceEl.closest('.lcp-panel');
+    if (panel) {
+      if (panel.classList.contains('lcp-panel--compact')) {
+        const card = panel.querySelector('.lcp-compact-card');
+        if (card) return card;
+      }
+      return panel;
+    }
+    const tray = pieceEl.closest('.lcp-nick-tray');
+    if (tray) return tray.parentElement || tray;
+    return pieceEl;
+  }
+
+  function positionCaptureTip(tip, anchorEl, surfaceEl) {
     const anchor = anchorEl.getBoundingClientRect();
+    const surface = (surfaceEl || anchorEl).getBoundingClientRect();
     const tipRect = tip.getBoundingClientRect();
     const margin = 6;
-    const gap = 6;
+    const gap = 8;
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
     let left = anchor.left + anchor.width / 2 - tipRect.width / 2;
     left = Math.max(margin, Math.min(left, viewportWidth - tipRect.width - margin));
-    let top = anchor.top - tipRect.height - gap;
-    if (top < margin) top = anchor.bottom + gap;
+    let placement = 'top';
+    let top = surface.top - tipRect.height - gap;
+    if (top < margin) {
+      const below = surface.bottom + gap;
+      if (below + tipRect.height <= viewportHeight - margin) {
+        placement = 'bottom';
+        top = below;
+      } else {
+        placement = surface.top > viewportHeight - surface.bottom ? 'top' : 'bottom';
+        top = placement === 'bottom' ? Math.min(below, viewportHeight - tipRect.height - margin) : margin;
+      }
+    }
     if (top + tipRect.height > viewportHeight - margin) {
       top = Math.max(margin, viewportHeight - tipRect.height - margin);
     }
+    const anchorCenter = anchor.left + anchor.width / 2;
+    const caretInset = 12;
+    const caretX = Math.max(caretInset, Math.min(anchorCenter - left, tipRect.width - caretInset));
+    tip.dataset.placement = placement;
+    tip.style.setProperty('--lcp-tip-anchor-x', Math.round(caretX) + 'px');
     tip.style.left = Math.round(left) + 'px';
     tip.style.top = Math.round(top) + 'px';
   }
 
   function showCaptureTip(pieceEl, detail) {
+    cancelCaptureTipFade();
     const tip = ensureCaptureTip();
     const color = detail.capturerColor === 'black' ? 'black' : 'white';
     const role = Logic.ROLES.includes(detail.capturerRole) ? detail.capturerRole : 'pawn';
@@ -865,8 +940,12 @@
     children.push(icon);
     if (split.length > 1) children.push(document.createTextNode(split.slice(1).join('{piece}')));
     tip.replaceChildren(...children);
+    tip.classList.remove('lcp-capture-tip--leaving');
+    tip.style.transition = 'none';
     tip.hidden = false;
-    positionCaptureTip(tip, pieceEl);
+    positionCaptureTip(tip, pieceEl, captureTipSurface(pieceEl));
+    void tip.offsetWidth;
+    tip.style.removeProperty('transition');
   }
 
   function isOwnedPieceEl(target) {
@@ -915,7 +994,6 @@
     const detail =
       binding.captureDetailsByPly && binding.captureDetailsByPly.get(binding.annotatedPly);
     if (!pieceEl || !detail) {
-      binding.annotatedPly = null;
       hideCaptureTip();
       return;
     }
@@ -1041,14 +1119,24 @@
 
   function restoreAnnotatedHighlight() {
     if (!binding || binding.annotatedPly == null) return;
-    const pieceEl = ownedPieceByPly(binding.annotatedPly);
-    if (!pieceEl || !showPieceDetails(pieceEl)) {
-      binding.annotatedPly = null;
-      clearHighlight();
+    if (
+      !captureTipEl ||
+      captureTipEl.hidden ||
+      captureTipEl.classList.contains('lcp-capture-tip--leaving')
+    ) {
       hideCaptureTip();
       return;
     }
-    refreshAnnotation();
+    const pieceEl = ownedPieceByPly(binding.annotatedPly);
+    const detail =
+      binding.captureDetailsByPly && binding.captureDetailsByPly.get(binding.annotatedPly);
+    if (!pieceEl || !detail) {
+      hideCaptureTip();
+      return;
+    }
+    binding.hoverPieceEl = pieceEl;
+    showPieceDetails(pieceEl);
+    showCaptureTip(pieceEl, detail);
   }
 
   function handlePanelHover(event) {
@@ -1056,20 +1144,24 @@
     const target = event.target && event.target.closest ? event.target.closest('.lcp-piece') : null;
     if (!target || !isOwnedPieceEl(target)) {
       binding.hoverPieceEl = null;
-      if (binding.annotatedPly != null) {
-        restoreAnnotatedHighlight();
-        return;
-      }
+      fadeCaptureTip();
       clearHighlight();
       return;
     }
     if (binding.hoverPieceEl === target) return;
     binding.hoverPieceEl = target;
+    const hoverPly = Number(target.dataset.ply);
+    if (
+      binding.annotatedPly != null &&
+      Number.isFinite(hoverPly) &&
+      hoverPly === binding.annotatedPly
+    ) {
+      holdCaptureTip();
+    } else {
+      fadeCaptureTip();
+    }
     if (!showPieceDetails(target)) {
-      if (binding.annotatedPly != null) {
-        restoreAnnotatedHighlight();
-        return;
-      }
+      fadeCaptureTip();
       clearHighlight();
     }
   }
@@ -1077,11 +1169,7 @@
   function handlePanelLeave() {
     if (!binding) return;
     binding.hoverPieceEl = null;
-    if (binding.annotatedPly != null) {
-      restoreAnnotatedHighlight();
-      return;
-    }
-    hideCaptureTip();
+    fadeCaptureTip();
     clearHighlight();
   }
 
@@ -1095,12 +1183,9 @@
     if (!detail) return;
 
     if (binding.annotatedPly === ply) {
-      binding.annotatedPly = null;
-      binding.hoverPieceEl = target;
       hideCaptureTip();
-      if (!binding.hoverState || binding.hoverState.pieceEl !== target) {
-        showPieceDetails(target);
-      }
+      binding.hoverPieceEl = target;
+      if (!showPieceDetails(target)) clearHighlight();
       return;
     }
     binding.annotatedPly = ply;
@@ -1604,8 +1689,7 @@
     panel.classList.toggle('lcp-align-left', !!settings.alignLeft);
     panel.classList.toggle('lcp-align-right', !settings.alignLeft);
     panel.classList.toggle('lcp-rows-flipped', !!(settings.topMatchesBoard && playerColor === 'white'));
-    panel.classList.toggle('lcp-dot-inside', settings.compactDot === 'inside');
-    panel.classList.toggle('lcp-dot-left', settings.compactDot === 'left');
+    panel.classList.toggle('lcp-dot-left', !!settings.compactDot);
 
     const previousWhite = previousTotals ? previousTotals.white : null;
     const previousBlack = previousTotals ? previousTotals.black : null;
@@ -1967,6 +2051,7 @@
       settings.schematicPieces,
       settings.topMatchesBoard,
       settings.compactDot,
+      settings.hoverColor,
       settings.capturePosition,
       settings.pieceOrder,
       I18n ? I18n.getLanguage() : 'en',
@@ -2055,7 +2140,7 @@
     if (!binding) return;
     clearHighlight();
     clearNickRows(binding);
-    if (captureTipEl) captureTipEl.hidden = true;
+    hideCaptureTip();
     try {
       binding.hostObserver && binding.hostObserver.disconnect();
       binding.boardObserver && binding.boardObserver.disconnect();
@@ -2272,6 +2357,10 @@
     const hasPanel = !!(binding && binding.panel && binding.panel.isConnected);
     const scheme = detectLichessTheme();
     const fit = settings.colorScheme === 'lichess';
+    const hoverColors = Settings.HOVER_COLORS || ['red', 'purple', 'blue', 'green'];
+    for (const color of hoverColors) {
+      root.classList.toggle('lcp-hover-' + color, settings.hoverColor === color);
+    }
     root.classList.toggle('lcp-enabled', enabled);
     root.classList.toggle('lcp-hide-native', enabled && settings.hideNative);
     root.classList.toggle('lcp-show-native', enabled && !settings.hideNative);

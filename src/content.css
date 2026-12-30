@@ -3,14 +3,31 @@
    All rules are prefixed lcp- / scoped under html.lcp-* to avoid site clashes.
    ========================================================================== */
 
-/* Hover highlight colours for the captured-piece details. Match Lichess uses
-   the page's primary blue in both light and dark themes. */
+/* Hover highlight colours for captured-piece details. Defaults to the
+   saturated red of the last-capture dot; the setting swaps the accent while
+   the soft/square variants derive from it automatically. */
 html {
-  --lcp-hover: #4c9aff;
-  --lcp-hover-soft: rgba(76, 154, 255, 0.26);
-  --lcp-hover-square: rgba(76, 154, 255, 0.42);
+  --lcp-hover: #ff2f2f;
+  --lcp-hover-soft: color-mix(in srgb, var(--lcp-hover) 26%, transparent);
+  --lcp-hover-square: color-mix(in srgb, var(--lcp-hover) 42%, transparent);
   --lcp-schematic-grey: #d6e0ec;
   --lcp-schematic-black: #11161d;
+}
+
+html.lcp-hover-red {
+  --lcp-hover: #ff2f2f;
+}
+
+html.lcp-hover-purple {
+  --lcp-hover: #b56cff;
+}
+
+html.lcp-hover-blue {
+  --lcp-hover: #4c9aff;
+}
+
+html.lcp-hover-green {
+  --lcp-hover: #2ecc71;
 }
 
 /* Player Elo appended to the top-bar profile name by the content script. */
@@ -20,9 +37,12 @@ html {
 }
 
 html.lcp-color-lichess {
-  --lcp-hover: var(--c-primary, #3692e7);
   --lcp-hover-soft: color-mix(in srgb, var(--lcp-hover) 26%, transparent);
   --lcp-hover-square: color-mix(in srgb, var(--lcp-hover) 44%, transparent);
+}
+
+#lcp-outline-hover feFlood {
+  flood-color: var(--lcp-hover);
 }
 
 html.lcp-color-lichess.lcp-scheme-dark {
@@ -108,7 +128,10 @@ html.lcp-hide-native.lcp-active .material {
    area, so the native grid (including its centring and responsive rows) is
    left completely untouched; the native material markers are hidden by CSS
    while our tray is active. If the user chooses to keep the native markers,
-   an extra row is added above the native material-top row.
+   our tray reuses the zero-height spacer row above material-top (making that
+   row auto-sized). Keeping the same row count preserves Lichess's numeric
+   grid line placements, such as .round__app__table { grid-area: 5/2/11/3 },
+   so the top clock stays visible above the table background.
    -------------------------------------------------------------------------- */
 .round__app.lcp-host-round > .lcp-panel {
   grid-area: mat-top !important;
@@ -121,7 +144,6 @@ html.lcp-hide-native.lcp-active .material {
 html.lcp-active.lcp-show-native .round__app.lcp-host-round {
   grid-template-areas:
     "board voice"
-    "board ."
     "board lcp-panel"
     "board mat-top"
     "board clock-top"
@@ -135,7 +157,7 @@ html.lcp-active.lcp-show-native .round__app.lcp-host-round {
     "board mat-bot"
     "board ."
     "kb-move ." !important;
-  grid-template-rows: minmax(0, 1fr) 0 repeat(11, auto) minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) auto repeat(10, auto) minmax(0, 1fr) !important;
 }
 
 html.lcp-active.lcp-show-native .round__app.lcp-host-round > .lcp-panel {
@@ -787,6 +809,35 @@ html:not(.lcp-classic-pieces):not(.lcp-schematic-pieces) .lcp-nick-tray.lcp-has-
   mask-size: 100% 100%;
 }
 
+/* Solid silhouette outline on the piece under the pointer. It is a true
+   constant-width stroke (no blur): applied around the piece itself, or chained
+   after the surplus outline so a gold/red-orange outline is framed by red
+   rather than replaced. */
+html:not(.lcp-schematic-pieces) .lcp-panel .lcp-piece--hovered:not(.lcp-piece--surplus) .lcp-piece__glyph,
+html:not(.lcp-schematic-pieces) .lcp-nick-tray .lcp-piece--hovered:not(.lcp-piece--surplus) .lcp-piece__glyph {
+  filter: url(#lcp-outline-hover) !important;
+}
+
+html:not(.lcp-schematic-pieces) .lcp-panel.lcp-has-surplus[data-advantage="player"] .lcp-piece--surplus.lcp-piece--hovered .lcp-piece__glyph,
+html:not(.lcp-schematic-pieces) .lcp-nick-tray.lcp-has-surplus[data-advantage="player"] .lcp-piece--surplus.lcp-piece--hovered .lcp-piece__glyph {
+  filter: url(#lcp-outline-player) url(#lcp-outline-hover) !important;
+}
+
+html:not(.lcp-schematic-pieces) .lcp-panel.lcp-has-surplus[data-advantage="enemy"] .lcp-piece--surplus.lcp-piece--hovered .lcp-piece__glyph,
+html:not(.lcp-schematic-pieces) .lcp-nick-tray.lcp-has-surplus[data-advantage="enemy"] .lcp-piece--surplus.lcp-piece--hovered .lcp-piece__glyph {
+  filter: url(#lcp-outline-enemy) url(#lcp-outline-hover) !important;
+}
+
+html:not(.lcp-schematic-pieces) .lcp-panel.lcp-has-surplus[data-advantage="even"] .lcp-piece--surplus.lcp-piece--hovered .lcp-piece__glyph,
+html:not(.lcp-schematic-pieces) .lcp-nick-tray.lcp-has-surplus[data-advantage="even"] .lcp-piece--surplus.lcp-piece--hovered .lcp-piece__glyph {
+  filter: url(#lcp-outline-even) url(#lcp-outline-hover) !important;
+}
+
+html.lcp-schematic-pieces .lcp-panel .lcp-piece--hovered .lcp-piece__glyph,
+html.lcp-schematic-pieces .lcp-nick-tray .lcp-piece--hovered .lcp-piece__glyph {
+  filter: url(#lcp-outline-hover) !important;
+}
+
 /* Last capture overall: only the red dot with a white ring. No diagonal hatch
    and no red outline on pieces. */
 .lcp-piece--last-move {
@@ -1039,6 +1090,9 @@ html.lcp-color-lichess .lcp-nick-score--colored {
 
 /* Capture annotation tooltip (hover / click-toggle) ----------------------- */
 .lcp-capture-tip {
+  --lcp-tip-anchor-x: 50%;
+  --lcp-tip-arrow-bg: #141b24;
+  --lcp-tip-arrow-top-bg: #1d2632;
   box-sizing: border-box;
   position: fixed;
   z-index: 2147483000;
@@ -1057,7 +1111,35 @@ html.lcp-color-lichess .lcp-nick-score--colored {
   white-space: nowrap;
   background: linear-gradient(160deg, #1d2632 0%, #141b24 100%);
   box-shadow: 0 5px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  opacity: 1;
+  transition: opacity 150ms ease;
+  will-change: opacity;
   pointer-events: none;
+}
+
+.lcp-capture-tip--leaving {
+  opacity: 0;
+}
+
+.lcp-capture-tip::after {
+  content: "";
+  position: absolute;
+  left: var(--lcp-tip-anchor-x, 50%);
+  bottom: -6px;
+  width: 12px;
+  height: 7px;
+  transform: translateX(-50%);
+  background: var(--lcp-tip-arrow-bg);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+  pointer-events: none;
+}
+
+.lcp-capture-tip[data-placement="bottom"]::after {
+  top: -6px;
+  bottom: auto;
+  background: var(--lcp-tip-arrow-top-bg);
+  clip-path: polygon(0 100%, 100% 100%, 50% 0);
 }
 
 .lcp-capture-tip[hidden] {
@@ -1095,6 +1177,8 @@ html.lcp-classic-pieces .lcp-capture-tip__piece.lcp-piece--white .lcp-piece__gly
 }
 
 html.lcp-color-lichess .lcp-capture-tip {
+  --lcp-tip-arrow-bg: var(--c-bg-popup, var(--c-bg, #1b1a18));
+  --lcp-tip-arrow-top-bg: var(--c-bg-popup, var(--c-bg, #1b1a18));
   color: var(--c-font-clear, #e6e6e6);
   background: var(--c-bg-popup, var(--c-bg, #1b1a18));
   border-color: var(--c-border, #363636);
@@ -1328,7 +1412,7 @@ html.lcp-auto-width .round__app.lcp-host-round > .lcp-panel.lcp-panel--compact.l
   border-radius: 7px;
 }
 
-/* Compact row colour dots (setting: none / inside / left). */
+/* Compact row colour dots (optional, left of the compact rows). */
 .lcp-panel--compact .lcp-row-dot {
   display: none;
   position: absolute;
@@ -1337,20 +1421,8 @@ html.lcp-auto-width .round__app.lcp-host-round > .lcp-panel.lcp-panel--compact.l
   pointer-events: none;
 }
 
-.lcp-panel--compact.lcp-dot-inside .lcp-row-dot,
 .lcp-panel--compact.lcp-dot-left .lcp-row-dot {
   display: block;
-}
-
-.lcp-panel--compact.lcp-dot-inside .lcp-row {
-  padding-left: 15px;
-}
-
-.lcp-panel--compact.lcp-dot-inside .lcp-row-dot {
-  top: 3px;
-  left: 4px;
-  width: 8px;
-  height: 8px;
 }
 
 .lcp-panel--compact.lcp-dot-left .lcp-compact-card {
@@ -1723,8 +1795,8 @@ html.lcp-classic-pieces .lcp-panel--narrow .lcp-piece__glyph {
     grid-template-areas:
       "pocket-top"
       "user-top"
-      "lcp-panel"
       "mat-top"
+      "lcp-panel"
       "board"
       "expi-bot"
       "mat-bot"
@@ -1734,7 +1806,11 @@ html.lcp-classic-pieces .lcp-panel--narrow .lcp-piece__glyph {
       "moves"
       "voice"
       "kb-move" !important;
-    grid-template-rows: auto 30px auto 20px auto auto 20px 30px auto auto auto auto 0 !important;
+    grid-template-rows: auto 30px 20px auto auto auto 20px 30px auto auto auto auto 0 !important;
+  }
+
+  html.lcp-active.lcp-show-native .round__app.lcp-host-round > .rclock-bottom {
+    grid-area: 7 / 1 / 9 / 2 !important;
   }
 
   .round__app.lcp-host-round > .lcp-panel {

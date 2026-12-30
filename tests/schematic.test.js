@@ -22,16 +22,24 @@ test('outline filters use constant-radius multi-direction dilation', () => {
   for (const [name, color] of [
     ['player', '#ffc247'],
     ['enemy', '#ff6b3d'],
-    ['even', '#b7cde4']
+    ['even', '#b7cde4'],
+    ['hover', '#ff2f2f']
   ]) {
     assert.match(markup, new RegExp(`<filter id="lcp-outline-${name}"`));
     assert.match(markup, new RegExp(`flood-color="${color}"`));
   }
-  assert.equal((markup.match(/<filter /g) || []).length, 3);
-  assert.equal((markup.match(/<feOffset /g) || []).length, 48);
+  assert.equal((markup.match(/<filter /g) || []).length, 4);
+  assert.equal((markup.match(/<feOffset /g) || []).length, 64);
   assert.doesNotMatch(markup, /<feGaussianBlur/);
-  const radii = [...markup.matchAll(/<feOffset[^>]*dx="([^"]+)" dy="([^"]+)"/g)].map((match) =>
-    Math.hypot(Number(match[1]), Number(match[2]))
-  );
-  assert.ok(radii.every((radius) => Math.abs(radius - 1.4) < 0.01), 'every outline offset sits on the same radius');
+  const filterBlocks = markup.split('<filter ').slice(1);
+  for (const block of filterBlocks) {
+    const radii = [...block.matchAll(/<feOffset[^>]*dx="([^"]+)" dy="([^"]+)"/g)].map((match) =>
+      Math.hypot(Number(match[1]), Number(match[2]))
+    );
+    const expected = block.startsWith('id="lcp-outline-hover"') ? 1.1 : 1.4;
+    assert.ok(
+      radii.every((radius) => Math.abs(radius - expected) < 0.01),
+      'every outline offset is sampled on the same radius'
+    );
+  }
 });
