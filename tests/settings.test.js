@@ -35,8 +35,7 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
     compactDot: 'none',
     capturePosition: 'right',
     pieceOrder: 'chronological',
-    showElo: false,
-    eloMode: 'recent'
+    eloMode: 'none'
   });
   assert.equal(Settings.normalize({ colorScheme: 'classic' }).colorScheme, 'classic');
   assert.equal(Settings.normalize({ colorScheme: 'neon' }).colorScheme, 'lichess');
@@ -49,9 +48,9 @@ test('normalize fills defaults, rejects non-booleans and unknown keys', () => {
   assert.equal(Settings.normalize({ capturePosition: 'all' }).capturePosition, 'all');
   assert.equal(Settings.normalize({ capturePosition: 'up' }).capturePosition, 'right');
   assert.equal(Settings.normalize({ schematicPieces: true }).schematicPieces, true);
-  assert.equal(Settings.normalize({ showElo: true }).showElo, true);
   assert.equal(Settings.normalize({ eloMode: 'blitz' }).eloMode, 'blitz');
-  assert.equal(Settings.normalize({ eloMode: 'bogus' }).eloMode, 'recent');
+  assert.equal(Settings.normalize({ eloMode: 'none' }).eloMode, 'none');
+  assert.equal(Settings.normalize({ eloMode: 'bogus' }).eloMode, 'none');
   assert.equal(Settings.normalize({ pieceOrder: 'chesscom' }).pieceOrder, 'chesscom');
   assert.equal(Settings.normalize({ pieceOrder: 'bogus' }).pieceOrder, 'chronological');
   assert.equal(Settings.normalize({ dimStrength: 175 }).dimStrength, 100);

@@ -56,8 +56,7 @@ const DEFAULT_CONTROLS = {
   compactDot: 'none',
   capturePosition: 'right',
   pieceOrder: 'chronological',
-  showElo: false,
-  eloMode: 'recent'
+  eloMode: 'none'
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -1065,11 +1064,37 @@ async function main() {
         const body = fixtureRecent.RagingMonkeyGS.map((game) => JSON.stringify(game)).join('\n') + '\n';
         return route.fulfill({ status: 200, contentType: 'application/x-ndjson', body });
       }
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(fixtureProfiles.RagingMonkeyGS)
-      });
+      if (url.pathname === '/api/user/RagingMonkeyGS') {
+        // Reproduce Lichess rate-limiting the combined profile endpoint;
+        // the extension must fall back to per-perf endpoints.
+        return route.fulfill({
+          status: 429,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Use an oauth token to get more requests per minute.' })
+        });
+      }
+      const perfMatch = url.pathname.match(/^\/api\/user\/RagingMonkeyGS\/perf\/([^/]+)$/);
+      if (perfMatch) {
+        const perf = fixtureProfiles.RagingMonkeyGS.perfs[perfMatch[1]];
+        const payload = perf
+          ? {
+              user: { name: 'RagingMonkeyGS' },
+              perf: {
+                glicko: { rating: perf.rating, provisional: perf.prov },
+                nb: perf.games
+              }
+            }
+          : {
+              user: { name: 'RagingMonkeyGS' },
+              perf: { glicko: { rating: 1500, provisional: true }, nb: 0 }
+            };
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(payload)
+        });
+      }
+      return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"Not found"}' });
     }
   );
 
@@ -1250,9 +1275,9 @@ async function main() {
     assertSurplusOutline(state, 'main (player leads, classic)', 'player', { imageMode: false });
     assertLatestMarkers(state, 'main final');
 
-    // Player Elo: only the signed-in profile name in the site header gets
-    // the rating; player rows keep their native names/ratings untouched.
-    await setToggle('showElo', true);
+    // Player Elo: choosing a mode is all it takes; only the signed-in profile
+    // name in the site header gets the rating, player rows stay untouched.
+    await setToggle('eloMode', 'recent');
     await page.waitForFunction(
       () => {
         const tag = document.getElementById('user_tag');
@@ -1349,14 +1374,15 @@ async function main() {
       null,
       { timeout: 5000 }
     );
-    await setToggle('showElo', false);
+    await page.screenshot({ path: path.join(ARTIFACTS, 'elo-header-fixed.png') });
+    await setToggle('eloMode', 'none');
     await page.waitForFunction(() => !document.querySelector('.lcp-elo'), null, {
       timeout: 5000
     });
     assert.equal(
       await popupValue('eloMode'),
-      'recent',
-      'Elo mode returns to recent default'
+      'none',
+      'Elo mode returns to None default'
     );
 
     const noNativeTitle = await page.evaluate(() =>

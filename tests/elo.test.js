@@ -43,6 +43,21 @@ test('recent mode falls back to most-played perf when game history is unavailabl
   assert.equal(Elo.ratingFor(unrated, 'blitz'), '?');
 });
 
+test('Elo profile can be built from per-perf API responses when /api/user is rate-limited', () => {
+  const perfs = {
+    bullet: { perf: { glicko: { rating: 1765.4 }, nb: 30 } },
+    blitz: { perf: { glicko: { rating: 1432.2 }, nb: 120 } },
+    rapid: { perf: { glicko: { rating: 1500, provisional: true }, nb: 0 } }
+  };
+  const profile = Elo.buildProfileFromPerfStats('Tester', perfs, [{ perf: 'bullet' }]);
+  assert.equal(profile.username, 'Tester');
+  assert.equal(profile.recentMode, 'bullet');
+  assert.equal(Elo.ratingFor(profile, 'recent'), '1765');
+  assert.equal(Elo.ratingFor(profile, 'blitz'), '1432');
+  assert.equal(Elo.ratingFor(profile, 'rapid'), '?');
+  assert.equal(Elo.ratingFor(profile, 'classical'), '?');
+});
+
 test('Elo dropdown options list none, recent, and every mode with ratings', () => {
   const profile = Elo.buildProfile(user, [{ perf: 'blitz' }]);
   const t = (key) => ({ eloModeNone: 'None', eloModeRecent: 'Recent' }[key] || key);
@@ -58,6 +73,7 @@ test('Elo dropdown options list none, recent, and every mode with ratings', () =
   assert.equal(rapid.label, '10+0 (?)');
   assert.equal(chess960.label, '960 (?)');
   assert.equal(options.length, 16);
-  assert.equal(Elo.normalizeMode('bogus'), 'recent');
+  assert.equal(Elo.normalizeMode('bogus'), 'none');
   assert.equal(Elo.normalizeMode('none'), 'none');
+  assert.equal(Elo.normalizeMode('recent'), 'recent');
 });

@@ -239,8 +239,7 @@ Once the Chrome Web Store listing is live, open its page in Chrome and click **A
 | --- | --- | --- |
 | **Enabled** (header switch) | On | Master switch. Off removes the tray and restores Lichess's normal material markers. |
 | **Hide Lichess material markers** | On | Hides the native abbreviated material display while the tray is active. Turn off to keep both; the tray gets its own row above the native markers. |
-| **Show profile Elo** | Off | Appends the chosen Lichess rating to the signed-in profile name in the top bar (for example `RagingMonkeyGS (695)` or `RagingMonkeyGS (?)` when unrated). |
-| **Elo mode** | Recent | Dropdown with **None**, **Recent** (recently most-played mode) and every Elo-able Lichess perf, each option showing the current rating for that mode. |
+| **Elo mode** | None | Dropdown with **None** (off), **Recent** (recently most-played mode) and every Elo-able Lichess perf, each option showing the current rating for that mode. Any non-None mode appends that Lichess rating to the signed-in profile name in the top bar (for example `RagingMonkeyGS (695)` or `RagingMonkeyGS (?)` when unrated). |
 | **Compact tray** | On | Two slim rows with no header/labels/legend; unfold from the outside chevron for the full panel. Off shows the full panel directly. |
 | **Newest capture on the right** | On | Oldest → newest, left → right. Off: newest → oldest, left → right. |
 | **Align captured pieces left** | On | Left-aligns the captured strips inside their rows independently of capture order; off right-aligns them. |
@@ -300,7 +299,7 @@ If the move list cannot be replayed (for example after a future Lichess redesign
 - `storage` — sync the popup settings and compact/full mode across Lichess tabs/extension contexts.
 - Content script access to `https://lichess.org/*` only.
 - No `host_permissions`, no background worker, no remote code, no analytics, no requests to third-party servers.
-- When **Show profile Elo** is enabled, the content script reads the signed-in user's public Lichess profile/rating data from same-origin `lichess.org` endpoints. Nothing is sent to the developer or any third party.
+- When **Elo mode** is set to anything other than **None**, the content script reads the signed-in user's public Lichess profile/rating data from same-origin `lichess.org` endpoints. Nothing is sent to the developer or any third party.
 - Piece images are simply the current Lichess page's own images referenced through its CSS variables.
 - See [PRIVACY.md](PRIVACY.md) for the store-ready privacy statement.
 

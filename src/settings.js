@@ -65,8 +65,7 @@
     compactDot: 'none',
     capturePosition: 'right',
     pieceOrder: 'chronological',
-    showElo: false,
-    eloMode: 'recent'
+    eloMode: 'none'
   });
 
   const KEYS = Object.keys(DEFAULTS);

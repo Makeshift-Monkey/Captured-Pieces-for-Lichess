@@ -43,7 +43,7 @@
   );
 
   function normalizeMode(value) {
-    return ELO_MODES.includes(value) ? value : 'recent';
+    return ELO_MODES.includes(value) ? value : 'none';
   }
 
   function modeInfo(key) {
@@ -114,6 +114,43 @@
     }
     return {
       username: (user && (user.username || user.id)) || '',
+      perfs: perfs,
+      recentMode: pickRecentMode(perfs, recentGames),
+      updatedAt: Date.now()
+    };
+  }
+
+  /**
+   * Build a profile from Lichess /api/user/{name}/perf/{mode} responses.
+   * Those endpoints are available even when the combined /api/user endpoint
+   * is rate-limited (HTTP 429).
+   */
+  function buildProfileFromPerfStats(username, perfStats, recentGames) {
+    const perfs = {};
+    for (let index = 0; index < MODES.length; index += 1) {
+      const mode = MODES[index];
+      let stats = null;
+      if (Array.isArray(perfStats)) {
+        stats = perfStats[index];
+      } else if (perfStats && typeof perfStats === 'object') {
+        stats = perfStats[mode.key];
+      }
+      const perf = stats && (stats.perf || stats);
+      if (!perf) {
+        perfs[mode.key] = null;
+        continue;
+      }
+      const glicko = perf.glicko || {};
+      const games = Number(perf.nb != null ? perf.nb : perf.games) || 0;
+      const rating = Number(glicko.rating != null ? glicko.rating : perf.rating);
+      perfs[mode.key] = {
+        games: games,
+        rating: Number.isFinite(rating) ? rating : 0,
+        prov: glicko.provisional != null ? !!glicko.provisional : !!perf.prov
+      };
+    }
+    return {
+      username: username || '',
       perfs: perfs,
       recentMode: pickRecentMode(perfs, recentGames),
       updatedAt: Date.now()
@@ -235,6 +272,7 @@
     ratingText: ratingText,
     pickRecentMode: pickRecentMode,
     buildProfile: buildProfile,
+    buildProfileFromPerfStats: buildProfileFromPerfStats,
     ratingFor: ratingFor,
     displayFor: displayFor,
     optionLabel: optionLabel,

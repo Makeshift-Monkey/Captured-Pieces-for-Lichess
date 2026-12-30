@@ -38,7 +38,6 @@
     { key: 'highlightSurplus', labelKey: 'sHighlightSurplus' },
     { key: 'dimMatched', labelKey: 'sDimMatched' },
     { key: 'hideNative', labelKey: 'sHideNative' },
-    { key: 'showElo', labelKey: 'sShowElo' },
     { key: 'showScores', labelKey: 'sShowScores' },
     { key: 'showLegend', labelKey: 'sShowLegend' },
     { key: 'useLichessPieces', labelKey: 'sUseLichessPieces' },
@@ -123,8 +122,11 @@
   let started = false;
   let captureTipEl = null;
   let lastStoredLang = null;
+  const ELO_PROFILE_TTL = 10 * 60 * 1000;
+  const ELO_FAILURE_TTL = 20 * 1000;
   let eloProfileCache = new Map();
   let eloProfilePromises = new Map();
+  let eloStoredProfile = null;
   let eloPrimaryProfile = null;
   let eloPrimaryUsername = null;
   let eloScanFrame = 0;
@@ -178,79 +180,155 @@
         text += node.textContent || '';
       }
     }
-    return text.trim();
+    // Drop an Elo suffix that may already be present in the rendered name
+    // (for example after editing the DOM or in a future Lichess layout).
+    text = text
+      .replace(/\s+/g, ' ')
+      .replace(/\s*\((?:[0-9]+|\?)\)\s*$/, '')
+      .trim();
+    if (text) return text;
+    const body = document.body;
+    const candidate = body && (body.dataset.user || body.dataset.username);
+    return candidate ? String(candidate).trim() : '';
   }
 
-  function setEloPrimaryProfile(username, profile) {
+  function setEloPrimaryProfile(username, profile, options) {
     if (!profile || !username) return;
     const key = username.toLowerCase();
-    if (eloPrimaryProfile && eloPrimaryUsername === key) return;
+    const persist = !options || options.persist !== false;
+    if (
+      eloPrimaryProfile &&
+      eloPrimaryUsername === key &&
+      eloPrimaryProfile.updatedAt === profile.updatedAt
+    ) {
+      return;
+    }
     eloPrimaryUsername = key;
     eloPrimaryProfile = profile;
-    if (Elo && typeof Elo.saveStoredProfile === 'function') {
+    if (persist && Elo && typeof Elo.saveStoredProfile === 'function') {
       Elo.saveStoredProfile(profile).catch(() => {});
     }
     refreshInlineEloSelects();
   }
 
+  async function fetchEloUser(username) {
+    const encoded = encodeURIComponent(username);
+    try {
+      const response = await fetch('/api/user/' + encoded, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) return null;
+      const user = await response.json();
+      return user && (user.username || user.id) ? user : null;
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  async function fetchEloGames(username) {
+    const encoded = encodeURIComponent(username);
+    const games = [];
+    try {
+      const response = await fetch(
+        '/api/games/user/' +
+          encoded +
+          '?max=10&rated=true&moves=false&clocks=false&evals=false&opening=false',
+        {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/x-ndjson' }
+        }
+      );
+      if (!response.ok) return games;
+      const text = await response.text();
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        try {
+          games.push(JSON.parse(line));
+        } catch (_error) {
+          /* skip malformed line */
+        }
+      }
+    } catch (_error) {
+      /* recent games are optional; perfs still work */
+    }
+    return games;
+  }
+
+  async function fetchEloPerfStats(username) {
+    const encoded = encodeURIComponent(username);
+    return Promise.all(
+      Elo.MODES.map(async (mode) => {
+        try {
+          const response = await fetch(
+            '/api/user/' + encoded + '/perf/' + encodeURIComponent(mode.key),
+            {
+              credentials: 'same-origin',
+              headers: { Accept: 'application/json' }
+            }
+          );
+          if (!response.ok) return null;
+          return await response.json();
+        } catch (_error) {
+          return null;
+        }
+      })
+    );
+  }
+
   function fetchEloProfile(username) {
     if (!Elo || !username) return Promise.resolve(null);
     const key = username.toLowerCase();
+    const now = Date.now();
     const cached = eloProfileCache.get(key);
-    if (cached && cached.profile && Date.now() - cached.at < 10 * 60 * 1000) {
-      return Promise.resolve(cached.profile);
-    }
-    if (cached && !cached.profile && Date.now() - cached.at < 60 * 1000) {
+    const lastFailure = cached && cached.retryAt ? cached.retryAt : 0;
+    if (cached && cached.profile) {
+      if (now - cached.at < ELO_PROFILE_TTL) return Promise.resolve(cached.profile);
+      if (lastFailure && now - lastFailure < ELO_FAILURE_TTL) {
+        return Promise.resolve(cached.profile);
+      }
+    } else if (cached && now - Math.max(cached.at || 0, lastFailure) < ELO_FAILURE_TTL) {
       return Promise.resolve(null);
     }
     if (eloProfilePromises.has(key)) return eloProfilePromises.get(key);
 
-    const encoded = encodeURIComponent(username);
     const task = (async () => {
-      let user = null;
-      let games = [];
-      try {
-        const response = await fetch('/api/user/' + encoded, {
-          credentials: 'same-origin',
-          headers: { Accept: 'application/json' }
-        });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        user = await response.json();
-      } catch (_error) {
-        eloProfileCache.set(key, { profile: null, at: Date.now() });
-        return null;
-      }
-      try {
-        const response = await fetch(
-          '/api/games/user/' +
-            encoded +
-            '?max=10&rated=true&moves=false&clocks=false&evals=false&opening=false',
-          {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/x-ndjson' }
-          }
-        );
-        if (response.ok) {
-          const text = await response.text();
-          for (const line of text.split(/\r?\n/)) {
-            if (!line.trim()) continue;
-            try {
-              games.push(JSON.parse(line));
-            } catch (_error) {
-              /* skip malformed line */
-            }
-          }
+      const previous = eloProfileCache.get(key);
+      const gamesPromise = fetchEloGames(username);
+      let profile = null;
+      const user = await fetchEloUser(username);
+      if (user) {
+        profile = Elo.buildProfile(user, await gamesPromise);
+      } else {
+        // /api/user is rate-limited aggressively for unauthenticated
+        // requests; the per-perf endpoints keep working, so use them as a
+        // fallback instead of silently hiding the rating.
+        const [games, stats] = await Promise.all([gamesPromise, fetchEloPerfStats(username)]);
+        if (stats.some(Boolean) && typeof Elo.buildProfileFromPerfStats === 'function') {
+          profile = Elo.buildProfileFromPerfStats(username, stats, games);
         }
-      } catch (_error) {
-        /* recent games are optional; perfs still work */
       }
-      const profile = Elo.buildProfile(user, games);
       if (!profile || !profile.username) {
-        eloProfileCache.set(key, { profile: null, at: Date.now() });
+        if (previous && previous.profile) {
+          eloProfileCache.set(key, {
+            profile: previous.profile,
+            at: previous.at,
+            retryAt: Date.now()
+          });
+          return previous.profile;
+        }
+        eloProfileCache.set(key, { profile: null, at: Date.now(), retryAt: Date.now() });
         return null;
       }
       eloProfileCache.set(key, { profile: profile, at: Date.now() });
       setEloPrimaryProfile(username, profile);
+      if (
+        eloStoredProfile &&
+        eloStoredProfile.username &&
+        eloStoredProfile.username.toLowerCase() === key
+      ) {
+        eloStoredProfile = profile;
+      }
       return profile;
     })();
 
@@ -270,7 +348,7 @@
   function applyEloToProfileName(el, profile) {
     if (!el || !el.isConnected || !Elo) return;
     const rating =
-      settings.enabled && settings.showElo && settings.eloMode !== 'none' && profile
+      settings.enabled && settings.eloMode !== 'none' && profile
         ? Elo.displayFor(profile, settings.eloMode)
         : null;
     let span = el.querySelector(':scope > .lcp-elo');
@@ -311,7 +389,7 @@
 
   function updateEloNames() {
     if (!Elo) return;
-    const active = !!(settings.enabled && settings.showElo && settings.eloMode !== 'none');
+    const active = !!(settings.enabled && settings.eloMode !== 'none');
     const target = eloProfileNameElement();
     if (!active || !target) {
       if (document.querySelector('.lcp-elo')) clearEloDecorations();
@@ -321,12 +399,33 @@
     if (!username) return;
     const key = username.toLowerCase();
     const cached = eloProfileCache.get(key);
-    if (cached && cached.profile) {
-      setEloPrimaryProfile(username, cached.profile);
-      applyEloToProfileName(target, cached.profile);
+    const stored =
+      eloStoredProfile &&
+      eloStoredProfile.username &&
+      eloStoredProfile.username.toLowerCase() === key
+        ? eloStoredProfile
+        : null;
+    const profile = cached && cached.profile ? cached.profile : stored;
+    if (profile) {
+      setEloPrimaryProfile(username, profile, { persist: false });
+      applyEloToProfileName(target, profile);
     } else {
       applyEloToProfileName(target, null);
-      if ((!cached || Date.now() - cached.at > 60 * 1000) && !eloProfilePromises.has(key)) {
+    }
+    if (!eloProfilePromises.has(key)) {
+      const now = Date.now();
+      const lastAttempt = cached ? Math.max(cached.at || 0, cached.retryAt || 0) : 0;
+      let shouldFetch = false;
+      if (!profile) {
+        shouldFetch = !lastAttempt || now - lastAttempt >= ELO_FAILURE_TTL;
+      } else if (cached && cached.profile) {
+        shouldFetch =
+          now - cached.at >= ELO_PROFILE_TTL &&
+          (!cached.retryAt || now - cached.retryAt >= ELO_FAILURE_TTL);
+      } else if (stored) {
+        shouldFetch = !lastAttempt || now - lastAttempt >= ELO_FAILURE_TTL;
+      }
+      if (shouldFetch) {
         fetchEloProfile(username)
           .then(() => scheduleEloScan())
           .catch(() => {});
@@ -1034,7 +1133,7 @@
     settings = Settings.normalize(Object.assign({}, settings, { [key]: value }));
     applyRootClasses();
     if (Elo) {
-      if (settings.enabled && settings.showElo && settings.eloMode !== 'none') scheduleEloScan();
+      if (settings.enabled && settings.eloMode !== 'none') scheduleEloScan();
       else clearEloDecorations();
     }
     if (!settings.enabled) {
@@ -2180,10 +2279,7 @@
       'lcp-schematic-pieces',
       !!(settings.schematicPieces && Schematic)
     );
-    root.classList.toggle(
-      'lcp-show-elo',
-      !!(enabled && settings.showElo && settings.eloMode !== 'none')
-    );
+    root.classList.toggle('lcp-show-elo', !!(enabled && settings.eloMode !== 'none'));
     root.classList.toggle(
       'lcp-classic-pieces',
       !settings.schematicPieces && (!settings.useLichessPieces || !pieceVarsPresent())
@@ -2205,7 +2301,7 @@
     if (!docObserver) {
       docObserver = new MutationObserver(() => {
         if (!running) return;
-        if (Elo && settings.showElo) scheduleEloScan();
+        if (Elo && settings.eloMode !== 'none') scheduleEloScan();
         if (!binding) {
           scheduleReconcile();
           return;
@@ -2269,7 +2365,7 @@
     syncLanguage();
     applyRootClasses();
     if (Elo) {
-      if (settings.enabled && settings.showElo && settings.eloMode !== 'none') scheduleEloScan();
+      if (settings.enabled && settings.eloMode !== 'none') scheduleEloScan();
       else clearEloDecorations();
     }
     if (!settings.enabled) {
@@ -2289,6 +2385,16 @@
     started = true;
     syncLanguage();
     Settings.subscribe((next) => setSettings(next));
+    if (Elo && typeof Elo.loadStoredProfile === 'function') {
+      Elo.loadStoredProfile()
+        .then((profile) => {
+          if (!profile || !profile.username) return;
+          eloStoredProfile = profile;
+          setEloPrimaryProfile(profile.username, profile, { persist: false });
+          if (running) scheduleEloScan();
+        })
+        .catch(() => {});
+    }
     Settings.load().then((loaded) => setSettings(loaded));
     window.addEventListener('hashchange', () => {
       if (running) scheduleReconcile();
