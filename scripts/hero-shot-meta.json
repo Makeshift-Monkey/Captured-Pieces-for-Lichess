@@ -1,0 +1,50 @@
+{
+  "gameUrl": "https://lichess.org/game/omvufUAx/white#63",
+  "ply": 63,
+  "viewport": {
+    "width": 1455,
+    "height": 900
+  },
+  "panelText": "♟\n♟\n♝\n♞\n♞\n+3\n♟\n♟\n♝\n♞",
+  "panelClass": "lcp-panel lcp-panel--compact lcp-align-left lcp-rows-flipped lcp-panel--narrow lcp-has-captures lcp-has-surplus lcp-has-latest",
+  "panelRect": {
+    "x": 1092.8250732421875,
+    "y": 108.5,
+    "width": 171.60000610351562,
+    "height": 70.20000457763672,
+    "top": 108.5,
+    "right": 1264.4250793457031,
+    "bottom": 178.70000457763672,
+    "left": 1092.8250732421875
+  },
+  "focusClip": {
+    "x": 369.5500183105469,
+    "y": 54.5,
+    "width": 1074.7000732421875,
+    "height": 718.2750244140625
+  },
+  "boardRect": {
+    "x": 379.5500183105469,
+    "y": 64.5,
+    "width": 698.2750244140625,
+    "height": 698.2750244140625,
+    "top": 64.5,
+    "right": 1077.8250427246094,
+    "bottom": 762.7750244140625,
+    "left": 379.5500183105469
+  },
+  "toolsRect": {
+    "x": 1092.8250732421875,
+    "y": 64.5,
+    "width": 341.4250183105469,
+    "height": 696,
+    "top": 64.5,
+    "right": 1434.2500915527344,
+    "bottom": 760.5,
+    "left": 1092.8250732421875
+  },
+  "panelStyle": {
+    "background": "rgba(0, 0, 0, 0)",
+    "radius": "0px"
+  }
+}

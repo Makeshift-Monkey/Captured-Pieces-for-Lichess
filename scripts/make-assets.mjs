@@ -29,6 +29,14 @@ if (!executablePath) {
 const read = (rel) => fs.readFileSync(path.join(root, rel));
 const dataUrl = (rel) => `data:image/png;base64,${read(rel).toString('base64')}`;
 
+const heroMetaPath = path.join(root, 'scripts', 'hero-shot-meta.json');
+const heroMeta = fs.existsSync(heroMetaPath)
+  ? JSON.parse(fs.readFileSync(heroMetaPath, 'utf8'))
+  : {
+      focusClip: { x: 369.55, y: 54.5, width: 1074.7, height: 718.275 },
+      panelRect: { x: 1092.825, y: 108.5, width: 171.6, height: 70.2 }
+    };
+
 const img = {
   icon: dataUrl('icons/icon128.png'),
   compact: dataUrl('docs/screenshots/compact-example.png'),
@@ -51,7 +59,9 @@ const img = {
   tv: dataUrl('docs/screenshots/tv.png'),
   mobile: dataUrl('docs/screenshots/mobile.png'),
   popup: dataUrl('docs/screenshots/popup.png'),
-  popupFull: dataUrl('docs/screenshots/popup-full.png')
+  popupFull: dataUrl('docs/screenshots/popup-full.png'),
+  heroGameFocus: dataUrl('docs/screenshots/hero-game-focus.png'),
+  heroPanel: dataUrl('docs/screenshots/hero-panel.png')
 };
 
 const FONT = '"Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Arial, sans-serif';
@@ -457,6 +467,176 @@ function buildSmallPromo() {
   });
 }
 
+const HERO_VARIANTS = {
+  glass: {
+    label: 'Glass UI',
+    accent: '#ffc247',
+    css: `
+      background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.055));
+      border: 1px solid rgba(255,222,150,0.42);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.38), 0 0 0 1px rgba(255,194,71,0.12);
+      backdrop-filter: blur(16px) saturate(140%);
+    `
+  },
+  gold: {
+    label: 'Signature gold',
+    accent: '#ffc247',
+    css: `
+      background: linear-gradient(135deg, #ffe9a8 0%, #ffc247 42%, #e6a018 100%);
+      border: 1px solid rgba(255,240,190,0.8);
+      box-shadow: 0 22px 55px rgba(0,0,0,0.5), 0 0 32px rgba(255,194,71,0.42);
+    `
+  },
+  purple: {
+    label: 'Purple',
+    accent: '#c48cff',
+    css: `
+      background: linear-gradient(135deg, #e2c2ff 0%, #b56cff 45%, #7b3ff2 100%);
+      border: 1px solid rgba(240,220,255,0.65);
+      box-shadow: 0 22px 55px rgba(0,0,0,0.5), 0 0 36px rgba(181,108,255,0.48);
+    `
+  },
+  white: {
+    label: 'White',
+    accent: '#ffc247',
+    css: `
+      background: linear-gradient(180deg, #ffffff 0%, #eef1f5 100%);
+      border: 1px solid rgba(255,255,255,0.92);
+      box-shadow: 0 22px 55px rgba(0,0,0,0.5);
+    `
+  },
+  'neon-gold': {
+    label: 'Neon gold',
+    accent: '#ffc247',
+    css: `
+      background: #0b0d11;
+      border: 2px solid #ffc247;
+      box-shadow: 0 0 0 1px rgba(255,194,71,0.35), 0 0 26px rgba(255,194,71,0.72), 0 0 70px rgba(255,194,71,0.32), inset 0 0 22px rgba(255,194,71,0.16);
+    `
+  },
+  'neon-purple': {
+    label: 'Neon purple',
+    accent: '#c48cff',
+    css: `
+      background: #0c0a14;
+      border: 2px solid #c48cff;
+      box-shadow: 0 0 0 1px rgba(196,140,255,0.35), 0 0 28px rgba(181,108,255,0.78), 0 0 75px rgba(181,108,255,0.38), inset 0 0 22px rgba(181,108,255,0.18);
+    `
+  }
+};
+
+function buildHero(variantKey = 'glass') {
+  const variant = HERO_VARIANTS[variantKey] || HERO_VARIANTS.glass;
+  const shot = { left: 48, top: 66, width: 584 };
+  shot.height = shot.width * (1436 / 2148);
+  const lens = { left: -12, top: 356, width: 350, height: 156, pad: 10, radius: 24 };
+  const ratio = {
+    x: (heroMeta.panelRect.x - heroMeta.focusClip.x) / heroMeta.focusClip.width,
+    y: (heroMeta.panelRect.y - heroMeta.focusClip.y) / heroMeta.focusClip.height,
+    w: heroMeta.panelRect.width / heroMeta.focusClip.width,
+    h: heroMeta.panelRect.height / heroMeta.focusClip.height
+  };
+  const mini = {
+    x: shot.left + ratio.x * shot.width,
+    y: shot.top + ratio.y * shot.height,
+    w: ratio.w * shot.width,
+    h: ratio.h * shot.height
+  };
+  const pad = 3;
+  const source = { x: mini.x - pad, y: mini.y - pad, w: mini.w + pad * 2, h: mini.h + pad * 2 };
+  const targetLeft = lens.left + 18;
+  const targetRight = lens.left + lens.width - 18;
+  const targetY = lens.top;
+  const polygon = `${source.x + 4},${source.y + source.h} ${source.x + source.w - 4},${source.y + source.h} ${targetRight},${targetY} ${targetLeft},${targetY}`;
+
+  return doc({
+    w: 1280,
+    h: 640,
+    css: `
+      .banner { position: relative; height: 100%; }
+      .bLeft { position: absolute; left: 58px; top: 0; bottom: 0; width: 548px; display: flex; flex-direction: column; justify-content: center; }
+      .bBrand { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+      .bBrand .icon { width: 86px; height: 86px; }
+      .bName { font-size: 18px; font-weight: 800; letter-spacing: 0.03em; }
+      .bSub { font-size: 15px; font-weight: 700; color: #ffc247; margin-top: 1px; }
+      h1 { margin: 0 0 12px; font-size: 56px; line-height: 1.02; letter-spacing: -0.03em; font-weight: 800; white-space: nowrap; }
+      h1 .gold { display: block; }
+      .bLead { margin: 0 0 20px; font-size: 20px; line-height: 1.34; color: #c8d5e2; max-width: 512px; }
+      .bPills { display: flex; flex-wrap: wrap; gap: 10px; max-width: 530px; }
+      .bFoot { margin-top: 18px; font-size: 13px; color: #8095a8; }
+      .bRight { position: absolute; left: 590px; top: 0; width: 632px; height: 640px; }
+      .shotWrap {
+        position: absolute; left: ${shot.left}px; top: ${shot.top}px; width: ${shot.width}px;
+        border-radius: 18px; overflow: hidden;
+        border: 1px solid rgba(255,255,255,0.18);
+        box-shadow: 0 26px 70px rgba(0,0,0,0.5);
+        background: #101010;
+      }
+      .shotWrap img { display: block; width: 100%; height: auto; }
+      .zoomSvg { position: absolute; left: 0; top: 0; width: 632px; height: 640px; overflow: visible; z-index: 2; pointer-events: none; }
+      .lens {
+        position: absolute; left: ${lens.left}px; top: ${lens.top}px;
+        width: ${lens.width}px; height: ${lens.height}px;
+        padding: ${lens.pad}px; box-sizing: border-box;
+        border-radius: ${lens.radius}px;
+        z-index: 3;
+        ${variant.css}
+      }
+      .lens .cutout {
+        display: block; width: 100%; height: 100%;
+        border-radius: ${lens.radius}px;
+        overflow: hidden;
+        background: #1c1c1c;
+      }
+      .lens .cutout img { display: block; width: 100%; height: 100%; object-fit: fill; }
+    `,
+    body: `
+      <div class="banner">
+        <div class="bLeft">
+          <div class="bBrand">
+            <img class="icon" src="${img.icon}" alt="">
+            <div>
+              <div class="bName">CAPTURED PIECES</div>
+              <div class="bSub">for lichess.org</div>
+            </div>
+          </div>
+          <h1>Every captured piece,<br><span class="gold">in order.</span></h1>
+          <p class="bLead">A compact captured-pieces tray for Lichess — red dot on the latest capture, gold / red material lead, compact and full modes.</p>
+          <div class="bPills">
+            <span class="pill"><span class="swatch reddot"></span>Latest capture</span>
+            <span class="pill"><span class="swatch gold"></span>You lead</span>
+            <span class="pill"><span class="swatch orange"></span>Opponent leads</span>
+            <span class="pill"><span class="swatch blue"></span>Match Lichess theme</span>
+            <span class="pill">Profile Elo (695)</span>
+          </div>
+          <div class="bFoot">Free &amp; open source · No tracking · Only the storage permission</div>
+        </div>
+        <div class="bRight">
+          <div class="shotWrap">
+            <img src="${img.heroGameFocus}" alt="">
+          </div>
+          <svg class="zoomSvg" viewBox="0 0 632 640" aria-hidden="true">
+            <defs>
+              <linearGradient id="zoomBeam" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="${variant.accent}" stop-opacity="0.20"/>
+                <stop offset="1" stop-color="${variant.accent}" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            <polygon points="${polygon}" fill="url(#zoomBeam)"/>
+            <line x1="${source.x + 4}" y1="${source.y + source.h}" x2="${targetLeft}" y2="${targetY}" stroke="${variant.accent}" stroke-opacity="0.72" stroke-width="1.6" stroke-dasharray="7 7" stroke-linecap="round"/>
+            <line x1="${source.x + source.w - 4}" y1="${source.y + source.h}" x2="${targetRight}" y2="${targetY}" stroke="${variant.accent}" stroke-opacity="0.72" stroke-width="1.6" stroke-dasharray="7 7" stroke-linecap="round"/>
+            <rect x="${source.x}" y="${source.y}" width="${source.w}" height="${source.h}" rx="8" fill="none" stroke="${variant.accent}" stroke-width="1.8" stroke-opacity="0.92"/>
+            <rect x="${source.x - 2}" y="${source.y - 2}" width="${source.w + 4}" height="${source.h + 4}" rx="10" fill="none" stroke="${variant.accent}" stroke-width="5" stroke-opacity="0.16"/>
+          </svg>
+          <div class="lens">
+            <div class="cutout"><img src="${img.heroPanel}" alt=""></div>
+          </div>
+        </div>
+      </div>
+    `
+  });
+}
+
 function buildWideBanner({ w, h, titleSize, pad, iconSize }) {
   return doc({
     w,
@@ -496,6 +676,7 @@ function buildWideBanner({ w, h, titleSize, pad, iconSize }) {
             <span class="pill"><span class="swatch gold"></span>You lead</span>
             <span class="pill"><span class="swatch orange"></span>Opponent leads</span>
             <span class="pill"><span class="swatch blue"></span>Match Lichess theme</span>
+            <span class="pill">Profile Elo (695)</span>
           </div>
           <div class="bFoot">Free &amp; open source · No tracking · Only the storage permission</div>
         </div>
@@ -523,6 +704,7 @@ async function main() {
     fs.copyFileSync(path.join(storeDir, 'logo-300.png'), path.join(root, 'docs', 'icon.png'));
     console.log('wrote store/logo-300.png and docs/icon.png');
 
+    const chosenHero = process.env.HERO_STYLE || 'neon-purple';
     const outputs = [
       ['store/screenshot-1-1280x800.png', buildScreenshot1()],
       ['store/screenshot-2-1280x800.png', buildScreenshot2()],
@@ -531,8 +713,14 @@ async function main() {
       ['store/screenshot-5-1280x800.png', buildScreenshot5()],
       ['store/small-promo-440x280.png', buildSmallPromo()],
       ['store/large-promo-1400x560.png', buildWideBanner({ w: 1400, h: 560, titleSize: 56, pad: 40, iconSize: 78 })],
-      ['docs/hero.png', buildWideBanner({ w: 1280, h: 640, titleSize: 56, pad: 40, iconSize: 86 })]
+      ['docs/hero.png', buildHero(chosenHero)]
     ];
+    if (process.env.HERO_OPTIONS) {
+      fs.mkdirSync(path.join(root, 'docs', 'hero-options'), { recursive: true });
+      for (const key of Object.keys(HERO_VARIANTS)) {
+        outputs.push([`docs/hero-options/hero-${key}.png`, buildHero(key)]);
+      }
+    }
 
     const sizes = {
       'store/screenshot-1-1280x800.png': [1280, 800],
@@ -544,6 +732,9 @@ async function main() {
       'store/large-promo-1400x560.png': [1400, 560],
       'docs/hero.png': [1280, 640]
     };
+    for (const key of Object.keys(HERO_VARIANTS)) {
+      sizes[`docs/hero-options/hero-${key}.png`] = [1280, 640];
+    }
 
     for (const [rel, html] of outputs) {
       const [width, height] = sizes[rel];
